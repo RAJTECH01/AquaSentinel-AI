@@ -94,3 +94,15 @@ def screen_sample(values: dict[Literal["pH","NO3","TDS","chloride","fluoride","E
         raise HTTPException(422, "Check units and physical ranges")
     return result
 
+
+
+from fastapi import Query
+
+
+@app.get("/api/sources/compare")
+def compare_sources(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180),
+                    year: int = Query(2023, ge=2020, le=2023),
+                    radius_km: float = Query(25, gt=0, le=500), limit: int = Query(10, ge=1, le=105)):
+    from ranking import compare
+    require_import()
+    return compare(lat, lon, year, radius_km, limit)

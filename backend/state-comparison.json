@@ -1,0 +1,140 @@
+{
+  "version": "state-v2",
+  "sha256": "5d02896d335efe04fa3b36400a929432f8cf60e0a55145705306205d4afd673a",
+  "sklearn": "1.9.0",
+  "selection_2022": {
+    "forest": {
+      "f1": 0.7387703889585947,
+      "cutoff": 0.35
+    },
+    "boost": {
+      "f1": 0.7424164524421594,
+      "cutoff": 0.35
+    }
+  },
+  "model": "boost",
+  "threshold": 0.35,
+  "train": 10325,
+  "status": "research only",
+  "features": [
+    "EC",
+    "pH",
+    "TDS",
+    "NO3",
+    "chloride",
+    "fluoride",
+    "month",
+    "count",
+    "mean",
+    "median",
+    "fraction_above",
+    "mean3",
+    "change"
+  ],
+  "state": {
+    "f1_delta_station_bootstrap95": [
+      -0.011961563293109434,
+      0.0154549412052203
+    ],
+    "n": 4156,
+    "positive": 1595,
+    "stations": 2226,
+    "baseline": {
+      "precision": 0.7039170506912442,
+      "recall": 0.7661442006269592,
+      "f1": 0.7337135995196638,
+      "average_precision": 0.6290517254935531,
+      "brier": 0.21342637151106833,
+      "confusion": [
+        [
+          2047,
+          514
+        ],
+        [
+          373,
+          1222
+        ]
+      ]
+    },
+    "model": {
+      "precision": 0.6368227731864096,
+      "recall": 0.8695924764890283,
+      "f1": 0.7352239597137556,
+      "average_precision": 0.7795710463643051,
+      "brier": 0.14594344106720597,
+      "confusion": [
+        [
+          1770,
+          791
+        ],
+        [
+          208,
+          1387
+        ]
+      ]
+    }
+  },
+  "pilot": {
+    "f1_delta_station_bootstrap95": [
+      -0.023377461248429,
+      0.09352783578856523
+    ],
+    "n": 191,
+    "positive": 102,
+    "stations": 102,
+    "baseline": {
+      "precision": 0.73,
+      "recall": 0.7156862745098039,
+      "f1": 0.7227722772277227,
+      "average_precision": 0.6742834411251412,
+      "brier": 0.2931937172774869,
+      "confusion": [
+        [
+          62,
+          27
+        ],
+        [
+          29,
+          73
+        ]
+      ]
+    },
+    "model": {
+      "precision": 0.6691729323308271,
+      "recall": 0.8725490196078431,
+      "f1": 0.7574468085106383,
+      "average_precision": 0.7577731172054638,
+      "brier": 0.2002024218884695,
+      "confusion": [
+        [
+          45,
+          44
+        ],
+        [
+          13,
+          89
+        ]
+      ]
+    }
+  },
+  "station_disjoint_boost_fixed_050": {
+    "n": 849,
+    "scores": {
+      "precision": 0.7109144542772862,
+      "recall": 0.7303030303030303,
+      "f1": 0.7204783258594918,
+      "average_precision": 0.7303427770829038,
+      "brier": 0.15950295054143368,
+      "confusion": [
+        [
+          421,
+          98
+        ],
+        [
+          89,
+          241
+        ]
+      ]
+    }
+  }
+}

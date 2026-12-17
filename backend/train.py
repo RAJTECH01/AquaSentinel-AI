@@ -48,8 +48,8 @@ def pairs(raw):
                        [prev[k] for k in FIELDS], int(nxt["NO3"] > 45))
 
 
-def metrics(y, scores):
-    pred = scores >= .5
+def metrics(y, scores, threshold=.5):
+    pred = scores >= threshold
     return dict(precision=precision_score(y,pred) if pred.any() else None, recall=recall_score(y,pred),
                 f1=f1_score(y,pred), average_precision=average_precision_score(y,scores),
                 brier=brier_score_loss(y,scores), confusion=confusion_matrix(y,pred).tolist())
@@ -90,5 +90,6 @@ def run(raw):
 
 if __name__ == "__main__":
     run(Path(sys.argv[1]) if len(sys.argv)>1 else DATA/"TamilNadu.csv")
+
 
 

@@ -59,3 +59,16 @@ After building data, install requirements-ml.txt with pip and run python train.p
 For each consecutive pair, use six values from the first visit only. A quarantined visit interrupts the sequence. The outcome is next recorded NO3 above 45 on the assumed mg/L scale. Train through 2022. Evaluate rolling 2023 visits with a fixed 0.5 cutoff, allowing earlier observed 2023 inputs. This tests repeated visits, not unseen areas. The split was screened for class coverage in Phase 1. No tuning on 2023. Prevalence predicts no positives at this cutoff so precision is undefined.
 
 Random forest has the best candidate average precision and F1, but the previous-status rule has higher F1 and 17 fewer false positives. No prediction endpoint or predicted alerts released. Confirm units, measurement timing and station continuity. Require independent later data, station-aware uncertainty and calibration review before release.
+
+## Statewide v2 experiment
+
+After the pilot setup and ML dependency install, run python statewide.py with the pinned CSV path (default data/TamilNadu.csv). Outputs in data/ include state-v2.joblib, state-splits.csv and state-comparison.json. Keep local models private. See the committed metrics report. Raw NO3 >45 is provisional. This experiment assumes stable station identity and comparable methods across districts. Zero-valued NO3 does not occur in the eligible pairs.
+
+Use 2020–2021 target dates to fit candidates, select forest vs histogram gradient boosting and cutoff by 2022 F1, refit through 2022, then evaluate rolling 2023 visits. Conflict dates cannot supply a nitrate label. History summaries use only observed nitrate up to the input visit. Missing predictors use native tree handling. The station-disjoint sensitivity run separately fits fixed boosting on the other four hash buckets and evaluates 2023 in bucket zero at 0.50. It requires prior measurements at those sites. This does not establish geographic transfer.
+
+At 0.35 the statewide model misses 208 versus 373 for persistence but produces 791 versus 514 false positives. The 2,000 station bootstrap replicates give a 95% F1 difference interval spanning zero. The 191 pilot cases are a previously examined subset. Do not claim independent replication or release live predictions. Require fresh prospective testing and calibration.
+
+## Phase 4 historical comparison
+
+GET /api/sources/compare?lat=12.4&lon=78.35&year=2023&radius_km=25&limit=10
+uses the two-district database only. One latest visit per station within the requested year. Require all five assessed parameters, with EC for context only. Separate incomplete samples in unranked. Order by counts outside limits then conditional reviews, recency, Haversine distance and ID. Limit applies to each list. This descriptive ordering treats parameters equally and does not measure health risk. Display sample date, missing tests, unit caveats and the warning. No verified public source or availability is implied.
