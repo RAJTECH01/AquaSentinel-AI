@@ -31,3 +31,17 @@ Statewide counts cover every row. Recorded includes literal zeros, not guarantee
 Pair adjacent events per station, never skip a missing or conflicting target. Development target dates through 2022, holdout target dates in 2023. Each pair uses the preceding observed visit, including earlier 2023 visits for rolling evaluation. Rises count crossings from at or below to above. Exploratory raw NO3 >45 and fluoride >1.5 are screening assumptions, not verified standards. No zero-valued target affects these pairs.
 
 Pilot NO3 has 242/500 and 102/191 positives versus fluoride 73/500 and 6/191. Prioritize next-visit NO3 at monitored stations. This is separate from unseen-location fluoride screening. Verify station continuity, unit metadata and qualifiers first. Freeze splits and compare against prior status and prevalence. Exclude target-event chemistry, especially NO3-N. Fit preprocessing on development folds only. Report repeated-station uncertainty. Counts alone do not validate predictions.
+
+## Six-parameter pilot and measured assessment
+
+Run python build_data.py from backend/ to create the JSON and populate local SQLite. Existing installations can run python multi.py path/to/TamilNadu.csv with the pinned file and existing data/pilot.json. Use python -m uvicorn main:app. No database or raw CSV needs to be committed. This is a fixed 2020–2023 two-district cohort, not a general upload service.
+
+Sources are monitoring codes. Coordinates belong to dated samples. Sample ID equals original CSV row including header. The 799 retained rows yield 4,794 measurements. Values preserve original text and column name. Use Nitrate (NO3), never the NO3-N column. Units except dimensionless pH are assumptions because the snapshot lacks explicit unit metadata. Treat all comparisons as provisional until verified against agency documentation.
+
+- GET /api/sources lists monitoring stations.
+- GET /api/sources/TNGWOB32588/samples lists historical dates and locations.
+- GET /api/assessments/10992 returns the sample, provenance, version, thresholds and six results. Use readings.row as the sample ID. This endpoint only evaluates stored samples. The alerts endpoint remains fluoride only.
+- Each limit tuple is lower bound, upper bound, conditional ceiling. Null ceiling means no relaxation. The conditional range is above acceptable and only relevant in the absence of an alternate source. EC has no configured cutoff. Missing is never a pass. Neither selected chemistry nor an entire record certifies potability.
+
+Reference subset of IS 10500:2012 second revision, not a full amendments audit.
+[JJM monitoring protocol, Annexure II](https://jaljeevanmission.gov.in/sites/default/files/guideline/UniformDrinkingWaterQualityMonitoringProtocol.pdf) and [government table for chloride and NO3](https://cdnbbsr.s3waas.gov.in/s3kv0266fc7957b9e9cb3bf46b8d7e1293/uploads/2025/02/2025021450.pdf#page=3).

@@ -57,3 +57,7 @@ with (out/"pilot.csv").open("w",newline="",encoding="utf8") as f:
 with (out/"exclusions.csv").open("w",newline="") as f:
     csv.writer(f).writerows([("row","reason"),*sorted(excluded)])
 (out/"pilot.json").write_text(json.dumps(dict(source=URL,sha256=SHA,ml_status="ML not validated",readings=rows)),encoding="utf8")
+
+# Keep the legacy JSON and SQLite API on the same reviewed cohort.
+from multi import expand
+expand(raw, json.loads((out/"pilot.json").read_text(encoding="utf8")))
