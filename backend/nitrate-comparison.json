@@ -1,0 +1,109 @@
+{
+  "version": "next-no3-v1",
+  "sha256": "5d02896d335efe04fa3b36400a929432f8cf60e0a55145705306205d4afd673a",
+  "sklearn": "1.9.0",
+  "target": "Next visit NO3 >45 (assumed mg/L), research only",
+  "features": [
+    "EC",
+    "pH",
+    "TDS",
+    "NO3",
+    "chloride",
+    "fluoride"
+  ],
+  "development": 500,
+  "development_positive": 242,
+  "test": 191,
+  "test_positive": 102,
+  "stations": 102,
+  "split": "2020-22 development, 2023 rolling visits at known stations",
+  "threshold": 0.5,
+  "status": "Experimental, not released",
+  "results": {
+    "previous_status": {
+      "precision": 0.73,
+      "recall": 0.7156862745098039,
+      "f1": 0.7227722772277227,
+      "average_precision": 0.6742834411251412,
+      "brier": 0.2931937172774869,
+      "confusion": [
+        [
+          62,
+          27
+        ],
+        [
+          29,
+          73
+        ]
+      ]
+    },
+    "prevalence": {
+      "precision": null,
+      "recall": 0.0,
+      "f1": 0.0,
+      "average_precision": 0.5340314136125655,
+      "brier": 0.251345005235602,
+      "confusion": [
+        [
+          89,
+          0
+        ],
+        [
+          102,
+          0
+        ]
+      ]
+    },
+    "logistic": {
+      "precision": 0.6568627450980392,
+      "recall": 0.6568627450980392,
+      "f1": 0.6568627450980392,
+      "average_precision": 0.7082170569000033,
+      "brier": 0.22427950591172213,
+      "confusion": [
+        [
+          54,
+          35
+        ],
+        [
+          35,
+          67
+        ]
+      ]
+    },
+    "tree": {
+      "precision": 0.6601941747572816,
+      "recall": 0.6666666666666666,
+      "f1": 0.6634146341463415,
+      "average_precision": 0.6898123390048115,
+      "brier": 0.2252019139321756,
+      "confusion": [
+        [
+          54,
+          35
+        ],
+        [
+          34,
+          68
+        ]
+      ]
+    },
+    "forest": {
+      "precision": 0.6302521008403361,
+      "recall": 0.7352941176470589,
+      "f1": 0.6787330316742082,
+      "average_precision": 0.7279631489467933,
+      "brier": 0.2223149039830196,
+      "confusion": [
+        [
+          45,
+          44
+        ],
+        [
+          27,
+          75
+        ]
+      ]
+    }
+  }
+}

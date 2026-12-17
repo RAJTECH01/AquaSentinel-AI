@@ -45,3 +45,17 @@ Sources are monitoring codes. Coordinates belong to dated samples. Sample ID equ
 
 Reference subset of IS 10500:2012 second revision, not a full amendments audit.
 [JJM monitoring protocol, Annexure II](https://jaljeevanmission.gov.in/sites/default/files/guideline/UniformDrinkingWaterQualityMonitoringProtocol.pdf) and [government table for chloride and NO3](https://cdnbbsr.s3waas.gov.in/s3kv0266fc7957b9e9cb3bf46b8d7e1293/uploads/2025/02/2025021450.pdf#page=3).
+
+## Phase 2 historical screening
+
+GET /api/alerts/measured includes all five configured parameters. Filter with parameter=NO3 and pending=true. Do not add the legacy fluoride queue to these totals. The 1,603 flags cover 723 samples. Review means above acceptable but within the conditional range. EC is informational. No notification is sent. Run python measured_alerts.py SAMPLE_ID PARAMETER locally to acknowledge. Fluoride acknowledgements are shared with the legacy queue. Historical pH temperature and concentration units need confirmation. Selected reference [IS 10500 table](https://cdnbbsr.s3waas.gov.in/s3kv029fa2fa9e5eab759ef2d8f5a4f009/uploads/2024/06/2024061635.pdf#page=2).
+
+POST /api/assessments accepts a JSON object such as {"NO3":{"value":46,"unit":"mg/L"}}. Use NO3 as nitrate, pH unitless, EC uS/cm, other parameters mg/L. Omitted parameters stay missing. Manual screening does not create alerts or change the dataset.
+
+## Phase 3 research run
+
+After building data, install requirements-ml.txt with pip and run python train.py with an optional pinned CSV path. Outputs under data/ are splits.csv, comparison.json and research.joblib. Only load trusted local artifacts. See nitrate-comparison.json for results and confusion matrices [[TN,FP],[FN,TP]]. Average precision uses stepwise precision-recall integration.
+
+For each consecutive pair, use six values from the first visit only. A quarantined visit interrupts the sequence. The outcome is next recorded NO3 above 45 on the assumed mg/L scale. Train through 2022. Evaluate rolling 2023 visits with a fixed 0.5 cutoff, allowing earlier observed 2023 inputs. This tests repeated visits, not unseen areas. The split was screened for class coverage in Phase 1. No tuning on 2023. Prevalence predicts no positives at this cutoff so precision is undefined.
+
+Random forest has the best candidate average precision and F1, but the previous-status rule has higher F1 and 17 fewer false positives. No prediction endpoint or predicted alerts released. Confirm units, measurement timing and station continuity. Require independent later data, station-aware uncertainty and calibration review before release.

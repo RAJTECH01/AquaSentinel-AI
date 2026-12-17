@@ -16,7 +16,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="AquaSentinel historical monitoring", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],allow_methods=["GET"])
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],allow_methods=["GET","POST"])
 
 
 @app.get("/api/readings")
@@ -66,4 +66,31 @@ def assessment(sample_id: int):
     if not samples:
         raise HTTPException(404, "Unknown sample")
     return {"sample": samples[0], **evaluate(get_rows("SELECT * FROM measurements WHERE sample_id=?", (sample_id,)))}
+
+
+
+@app.get("/api/alerts/measured")
+def measured(parameter: Literal["pH","NO3","TDS","chloride","fluoride","EC"] | None = None,
+             pending: bool = False):
+    from measured_alerts import alerts as measured_queue
+    require_import()
+    return measured_queue(parameter, pending)
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class Observation(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
+    value: float | None = Field(ge=0)
+    unit: str = Field(max_length=24)
+
+
+@app.post("/api/assessments")
+def screen_sample(values: dict[Literal["pH","NO3","TDS","chloride","fluoride","EC"], Observation]):
+    rows = [dict(parameter=k, **v.model_dump(), unit_status="user supplied") for k,v in values.items()]
+    result = evaluate(rows)
+    result["warning"] = "Unverified user inputs. Check units and pH measurement conditions. No safety certification."
+    if any(v["status"]=="invalid" for v in result["results"].values()):
+        raise HTTPException(422, "Check units and physical ranges")
+    return result
 
