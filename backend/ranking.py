@@ -1,10 +1,10 @@
 """Historical pilot comparisons, not drinking-water recommendations."""
 from assessment import LIMITS, VERSION, evaluate
 from feasibility import distance
-from multi import get_rows
+from multi import get_rows, DB
 
 
-def compare(lat, lon, year, radius_km, limit):
+def compare(lat, lon, year, radius_km, limit, path=DB):
     rows = get_rows("""WITH latest AS (
         SELECT s.*, ROW_NUMBER() OVER(PARTITION BY source_id ORDER BY collected_at DESC,id DESC) AS pos
         FROM samples s WHERE collected_at BETWEEN ? AND ?)
@@ -12,7 +12,7 @@ def compare(lat, lon, year, radius_km, limit):
                m.parameter,m.value,m.unit,m.unit_status
         FROM latest l JOIN sources s ON s.id=l.source_id
         LEFT JOIN measurements m ON m.sample_id=l.id WHERE pos=1""",
-        (f"{year}-01-01",f"{year}-12-31"))
+        (f"{year}-01-01",f"{year}-12-31"),path)
     grouped = {}
     for r in rows:
         grouped.setdefault(r["id"],[]).append(r)
@@ -45,4 +45,5 @@ def rank(groups, lat, lon, radius, limit, year):
                 ranked=ranked[:limit],unranked=incomplete[:limit],
                 order="Fewest outside limits, fewest conditional reviews, newest date, nearest, station code",
                 safety="unverified",warning="Historical monitoring stations only. Units assumed. No arsenic or microbiology. No drinking-water recommendation.")
+
 

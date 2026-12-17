@@ -72,3 +72,15 @@ At 0.35 the statewide model misses 208 versus 373 for persistence but produces 7
 
 GET /api/sources/compare?lat=12.4&lon=78.35&year=2023&radius_km=25&limit=10
 uses the two-district database only. One latest visit per station within the requested year. Require all five assessed parameters, with EC for context only. Separate incomplete samples in unranked. Order by counts outside limits then conditional reviews, recency, Haversine distance and ID. Limit applies to each list. This descriptive ordering treats parameters equally and does not measure health risk. Display sample date, missing tests, unit caveats and the warning. No verified public source or availability is implied.
+
+## Phase 4 statewide dashboard, admin and reports
+
+In backend/ install requirements.txt, run python build_data.py then python state_db.py (accepts the same optional CSV path). This rebuilds only the derived state index from the pinned 2020–23 cohort. State codes group visits by date, first row supplies coordinates and each distinct conflicting analyte is suppressed separately. Read raw_rows against the pinned NWDP file. Pilot alerts and legacy URLs are unchanged.
+
+Run python admin.py once to provision a random private key in ignored data/admin.key. Keep this local. Never embed it in a frontend bundle. Start python -m uvicorn main:app on loopback with one worker. Sessions live in memory for 30 minutes or until logout/restart. No shared deployment without HTTPS and additional identity controls.
+
+- POST /api/admin/login with JSON containing key. Send the returned access_token as Authorization Bearer on protected requests. Keep tokens in memory. POST /api/admin/logout revokes the current token.
+- POST /api/admin/pilot-alerts/{sample_id}/{parameter}/ack requires admin and only handles pilot records.
+- GET /api/dashboard and GET /api/reports/export?format=pdf or format=csv accept optional district, year, station and parameter. Reports require admin. Dashboard counts slots per sample and parameter including gaps. Recorded excludes conflicts and missing. PDF summarizes the filtered set. CSV includes row IDs and the snapshot hash.
+- GET /api/state/sources accepts optional district. GET /api/state/sources/compare?lat=11.01&lon=76.96 uses statewide history with the same ranking rules. State sample IDs reference the raw snapshot, not the pilot assessment endpoint.
+- Public read data is historical. These are aggregate monitoring results, not safety determinations. Run python -m unittest for tests.

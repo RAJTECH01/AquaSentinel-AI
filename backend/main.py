@@ -16,7 +16,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="AquaSentinel historical monitoring", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],allow_methods=["GET","POST"])
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"])
 
 
 @app.get("/api/readings")
@@ -106,3 +106,9 @@ def compare_sources(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
     from ranking import compare
     require_import()
     return compare(lat, lon, year, radius_km, limit)
+
+from admin import router as admin_router
+from reports import router as report_router
+
+app.include_router(admin_router)
+app.include_router(report_router)
