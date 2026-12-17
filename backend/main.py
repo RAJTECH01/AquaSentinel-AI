@@ -112,3 +112,11 @@ from reports import router as report_router
 
 app.include_router(admin_router)
 app.include_router(report_router)
+
+
+@app.get("/healthz")
+def health():
+    from state_db import STATE
+    if not STATE.is_file() or not get_rows("SELECT 1 FROM samples LIMIT 1",path=STATE):
+        raise HTTPException(503, "Data unavailable")
+    return {"status":"ok"}

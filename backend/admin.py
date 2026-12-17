@@ -1,5 +1,7 @@
 """Single-process local admin. Provision with python admin.py."""
 import secrets
+import hashlib
+import os
 import time
 from threading import Lock
 
@@ -31,10 +33,13 @@ def require_admin(auth: HTTPAuthorizationCredentials | None = Depends(bearer)):
 
 @router.post("/login")
 def login(body: Login, response: Response):
-    if not KEY.is_file():
+    digest = os.getenv("AQUA_ADMIN_SHA256")
+    if not digest and not KEY.is_file():
         raise HTTPException(503,"Admin login is not configured")
-    key = KEY.read_bytes().strip()
-    if len(key)<40 or not secrets.compare_digest(body.key.get_secret_value().encode(),key):
+    if not digest:
+        digest = hashlib.sha256(KEY.read_bytes().strip()).hexdigest()
+    submitted = hashlib.sha256(body.key.get_secret_value().encode()).hexdigest()
+    if not secrets.compare_digest(submitted, digest):
         raise HTTPException(401,"Invalid key")
     token = secrets.token_urlsafe(32)
     with lock:
@@ -63,4 +68,5 @@ if __name__=="__main__":
     with KEY.open("x",encoding="ascii") as f:
         f.write(secrets.token_urlsafe(32))
     print("Admin key created in backend/data/admin.key. Keep it private.")
+
 
