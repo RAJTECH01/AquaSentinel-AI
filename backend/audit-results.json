@@ -1,0 +1,229 @@
+{
+  "sha256": "5d02896d335efe04fa3b36400a929432f8cf60e0a55145705306205d4afd673a",
+  "counts": {
+    "rows": 113586,
+    "named_month": 138,
+    "NO3_zero_without_N": 19976,
+    "state_rows": 16962,
+    "state_named_month": 138,
+    "pilot_rows": 808,
+    "pilot_named_month": 0,
+    "excluded_location_or_id": 4
+  },
+  "parameters": {
+    "EC": {
+      "recorded": 113577,
+      "zero": 0,
+      "blank": 9
+    },
+    "pH": {
+      "recorded": 107268,
+      "zero": 3,
+      "blank": 6318
+    },
+    "TDS": {
+      "recorded": 110632,
+      "zero": 2097,
+      "blank": 2954
+    },
+    "NO3": {
+      "recorded": 113584,
+      "zero": 20684,
+      "blank": 2
+    },
+    "NO3_N": {
+      "recorded": 93608,
+      "zero": 717,
+      "blank": 19978
+    },
+    "chloride": {
+      "recorded": 113551,
+      "zero": 60,
+      "blank": 35
+    },
+    "fluoride": {
+      "recorded": 66601,
+      "zero": 43,
+      "blank": 46985
+    }
+  },
+  "absent": [
+    "arsenic"
+  ],
+  "pilot": {
+    "stations": 105,
+    "dates": 802,
+    "NO3": {
+      "exploratory_cutoff": 45,
+      "conflicting_dates": 3,
+      "complete_six": 799,
+      "missing_target_with_other_five": 0,
+      "all_recorded": {
+        "development": {
+          "pairs": 500,
+          "stations": 102,
+          "positive": 242,
+          "positive_stations": 88,
+          "rises": 93,
+          "median_days": 182.0
+        },
+        "holdout": {
+          "pairs": 191,
+          "stations": 102,
+          "positive": 102,
+          "positive_stations": 69,
+          "rises": 29,
+          "median_days": 182
+        }
+      },
+      "exclude_zero_sensitivity": {
+        "development": {
+          "pairs": 500,
+          "stations": 102,
+          "positive": 242,
+          "positive_stations": 88,
+          "rises": 93,
+          "median_days": 182.0
+        },
+        "holdout": {
+          "pairs": 191,
+          "stations": 102,
+          "positive": 102,
+          "positive_stations": 69,
+          "rises": 29,
+          "median_days": 182
+        }
+      }
+    },
+    "fluoride": {
+      "exploratory_cutoff": 1.5,
+      "conflicting_dates": 3,
+      "complete_six": 799,
+      "missing_target_with_other_five": 0,
+      "all_recorded": {
+        "development": {
+          "pairs": 500,
+          "stations": 102,
+          "positive": 73,
+          "positive_stations": 44,
+          "rises": 59,
+          "median_days": 182.0
+        },
+        "holdout": {
+          "pairs": 191,
+          "stations": 102,
+          "positive": 6,
+          "positive_stations": 6,
+          "rises": 5,
+          "median_days": 182
+        }
+      },
+      "exclude_zero_sensitivity": {
+        "development": {
+          "pairs": 500,
+          "stations": 102,
+          "positive": 73,
+          "positive_stations": 44,
+          "rises": 59,
+          "median_days": 182.0
+        },
+        "holdout": {
+          "pairs": 191,
+          "stations": 102,
+          "positive": 6,
+          "positive_stations": 6,
+          "rises": 5,
+          "median_days": 182
+        }
+      }
+    }
+  },
+  "state": {
+    "stations": 2409,
+    "dates": 16929,
+    "NO3": {
+      "exploratory_cutoff": 45,
+      "conflicting_dates": 25,
+      "complete_six": 16891,
+      "missing_target_with_other_five": 0,
+      "all_recorded": {
+        "development": {
+          "pairs": 10325,
+          "stations": 2267,
+          "positive": 4043,
+          "positive_stations": 1496,
+          "rises": 1398,
+          "median_days": 182
+        },
+        "holdout": {
+          "pairs": 4156,
+          "stations": 2226,
+          "positive": 1595,
+          "positive_stations": 1058,
+          "rises": 373,
+          "median_days": 182.0
+        }
+      },
+      "exclude_zero_sensitivity": {
+        "development": {
+          "pairs": 10325,
+          "stations": 2267,
+          "positive": 4043,
+          "positive_stations": 1496,
+          "rises": 1398,
+          "median_days": 182
+        },
+        "holdout": {
+          "pairs": 4156,
+          "stations": 2226,
+          "positive": 1595,
+          "positive_stations": 1058,
+          "rises": 373,
+          "median_days": 182.0
+        }
+      }
+    },
+    "fluoride": {
+      "exploratory_cutoff": 1.5,
+      "conflicting_dates": 22,
+      "complete_six": 16891,
+      "missing_target_with_other_five": 4,
+      "all_recorded": {
+        "development": {
+          "pairs": 10316,
+          "stations": 2267,
+          "positive": 576,
+          "positive_stations": 382,
+          "rises": 418,
+          "median_days": 182.0
+        },
+        "holdout": {
+          "pairs": 4162,
+          "stations": 2228,
+          "positive": 178,
+          "positive_stations": 156,
+          "rises": 123,
+          "median_days": 182.0
+        }
+      },
+      "exclude_zero_sensitivity": {
+        "development": {
+          "pairs": 10316,
+          "stations": 2267,
+          "positive": 576,
+          "positive_stations": 382,
+          "rises": 418,
+          "median_days": 182.0
+        },
+        "holdout": {
+          "pairs": 4162,
+          "stations": 2228,
+          "positive": 178,
+          "positive_stations": 156,
+          "rises": 123,
+          "median_days": 182.0
+        }
+      }
+    }
+  }
+}

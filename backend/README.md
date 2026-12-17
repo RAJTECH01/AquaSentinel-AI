@@ -21,3 +21,13 @@ Startup imports data/pilot.json into data/monitoring.sqlite3. Use python storage
 - GET /api/ml/feasibility screens the 2020–2023 pilot. Require two distinct dates and maximum pairwise Haversine span <=100 m. Positive means median above 1.5 mg/L. Cell indices are floor(median coordinate * 5) in latitude, longitude order. This exploratory grid cannot replace geographically independent validation.
 
 Pilot result: 102 eligible stations (46 Dharmapuri, 56 Krishnagiri). Three single-date exclusions. Both positives are in Krishnagiri in the same 0.2 degree cell. No model is released. Before training, audit candidate districts for comparable sampling and establish separate positive regions for training and evaluation.
+
+## Blueprint phase 1 audit
+
+Run from backend with Python 3.11 (English month names). After downloading the pinned file via build_data.py, run python audit.py data/TamilNadu.csv. See audit-results.json for a reference run. No changes to the live API or database.
+
+Statewide counts cover every row. Recorded includes literal zeros, not guaranteed valid tests. 19,976 rows have zero NO3 with blank NO3-N. Verify source encoding and units before training. No arsenic column. For temporal screening use 2020–2023 only, nonempty station codes and a coarse TN bounding box. Pilot districts are Dharmapuri and Krishnagiri. Group exact values by station/date and parameter. Disagreeing values invalidate that parameter for that date. Complete means six unambiguous recorded fields, not verified quality.
+
+Pair adjacent events per station, never skip a missing or conflicting target. Development target dates through 2022, holdout target dates in 2023. Each pair uses the preceding observed visit, including earlier 2023 visits for rolling evaluation. Rises count crossings from at or below to above. Exploratory raw NO3 >45 and fluoride >1.5 are screening assumptions, not verified standards. No zero-valued target affects these pairs.
+
+Pilot NO3 has 242/500 and 102/191 positives versus fluoride 73/500 and 6/191. Prioritize next-visit NO3 at monitored stations. This is separate from unseen-location fluoride screening. Verify station continuity, unit metadata and qualifiers first. Freeze splits and compare against prior status and prevalence. Exclude target-event chemistry, especially NO3-N. Fit preprocessing on development folds only. Report repeated-station uncertainty. Counts alone do not validate predictions.
