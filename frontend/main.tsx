@@ -1,3 +1,4 @@
+import { Analytics, Monitoring } from "./Monitoring";
 import { Datasets, Prediction } from "./PhaseSix";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -63,7 +64,7 @@ const en = [
   "Assessment",
   "AI research",
   "Compare",
-  "Pilot alerts",
+  "Alerts",
   "Dataset",
   "Reports",
   "Settings",
@@ -137,6 +138,7 @@ function MapView({ rows, point, setPoint }: any) {
 }
 function App() {
   const assessmentRequest = React.useRef(0);
+  const [pilot, Pilot] = useState(false);
   const [open, O] = useState(false);
   const [hash, H] = useState(location.hash),
     [t, T] = useState(localStorage.lang === "ta"),
@@ -151,7 +153,7 @@ function App() {
   const [, page, id] = hash.split("/"),
     labels = t ? ta : en,
     idx = tabs.indexOf(page),
-    map = idx === 1 || idx === 5,
+    map = idx === 5,
     dash = [0, 7, 8].includes(idx),
     query = new URLSearchParams(filter);
   const path = dash
@@ -165,12 +167,13 @@ function App() {
         filter
       : idx === 2
         ? "state/sources"
-        : idx === 6
+        : idx === 6 && pilot
           ? "alerts/measured"
           : "";
   useEffect(() => {
     window.onhashchange = () => {
       O(false);
+      Pilot(false);
       assessmentRequest.current++;
       H(location.hash);
       Q("");
@@ -251,6 +254,7 @@ function App() {
         unitless: tr("Unitless", "அலகில்லை"),
       }) as Record<string, string>
     )[k] || k;
+  const common = { tr, status, call };
   const toggle = (
     <button
       onClick={() => {
@@ -366,6 +370,7 @@ function App() {
               {yr}
               <input
                 placeholder={tr("District", "மாவட்டம் (ஆங்கிலத்தில்)")}
+                key={query.get("district") || ""}
                 defaultValue={query.get("district") || ""}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") e.currentTarget.blur();
@@ -443,6 +448,13 @@ function App() {
                     : data.warning}
                 </p>
               </>
+            )}
+            {idx === 0 && (
+              <Analytics
+                filter={filter}
+                drill={(district) => set("district", district)}
+                {...common}
+              />
             )}
             {idx === 8 &&
               ["pdf", "csv"].map((k) => (
@@ -525,7 +537,33 @@ function App() {
             )}
           </>
         )}
-        {[2, 6].includes(idx) && (
+        {idx === 1 && <Monitoring mode="map" {...common} />}
+        {idx === 6 && (
+          <>
+            <div className="switches">
+              {[false, true].map((b) => (
+                <button
+                  key={String(b)}
+                  aria-pressed={pilot === b}
+                  onClick={() => {
+                    Pilot(b);
+                    Q("");
+                    B(30);
+                  }}
+                >
+                  {b
+                    ? tr("Pilot", "முன்னோடி")
+                    : tr("Statewide", "மாநிலம் முழுவதும்")}
+                </button>
+              ))}
+            </div>
+            {!pilot && <Monitoring mode="alerts" {...common} />}
+          </>
+        )}
+        {idx === 2 && id && list.length > 0 && (
+          <Analytics filter={"station=" + id} {...common} />
+        )}
+        {(idx === 2 || (idx === 6 && pilot)) && (
           <>
             <input
               placeholder={tr("Search", "தேடுக")}

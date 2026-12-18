@@ -130,3 +130,6 @@ def health():
     return {"status": "ok", "service": "aquasentinel-api",
             "revision": os.getenv("RENDER_GIT_COMMIT", "local")[:12]}
 
+
+from intelligence import router as intelligence_router
+app.include_router(intelligence_router)
