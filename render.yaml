@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: aquasentinel-rajtech01
+    runtime: static
+    repo: https://github.com/RAJTECH01/AquaSentinel-AI
+    branch: main
+    autoDeployTrigger: commit
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+  - type: web
+    name: aquasentinel-rajtech01-api
+    runtime: python
+    repo: https://github.com/RAJTECH01/AquaSentinel-AI
+    branch: main
+    autoDeployTrigger: commit
+    rootDir: backend
+    region: singapore
+    plan: free
+    buildCommand: bash render-build.sh
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
