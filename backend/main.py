@@ -87,6 +87,8 @@ class Observation(BaseModel):
 
 @app.post("/api/assessments")
 def screen_sample(values: dict[Literal["pH","NO3","TDS","chloride","fluoride","EC"], Observation]):
+    if not any(v.value is not None for v in values.values()):
+        raise HTTPException(422, "Enter at least one measured value")
     rows = [dict(parameter=k, **v.model_dump(), unit_status="user supplied") for k,v in values.items()]
     result = evaluate(rows)
     result["warning"] = "Unverified user inputs. Check units and pH measurement conditions. No safety certification."

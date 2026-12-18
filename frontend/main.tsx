@@ -114,7 +114,7 @@ function MapView({ rows, point, setPoint }: any) {
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "© OpenStreetMap contributors",
     }).addTo(m);
-    m.on("click", (e) => setPoint([e.latlng.lat, e.latlng.lng]));
+    m.on("click", (e) => setPoint([e.latlng.lat, e.latlng.wrap().lng]));
     L.circleMarker(point, { color: "#003B5C" }).addTo(m);
     rows.forEach((r: any) =>
       L.circleMarker([r.latitude, r.longitude], {
@@ -135,6 +135,7 @@ function MapView({ rows, point, setPoint }: any) {
   return <div id="geo" />;
 }
 function App() {
+  const assessmentRequest = React.useRef(0);
   const [open, O] = useState(false);
   const [hash, H] = useState(location.hash),
     [t, T] = useState(localStorage.lang === "ta"),
@@ -169,6 +170,7 @@ function App() {
   useEffect(() => {
     window.onhashchange = () => {
       O(false);
+      assessmentRequest.current++;
       H(location.hash);
       Q("");
       F("");
@@ -209,7 +211,7 @@ function App() {
     ? data.filter(
         (r) =>
           JSON.stringify(r).toLowerCase().includes(q.toLowerCase()) &&
-          (!id || r.id === decodeURIComponent(id)),
+          (!id || encodeURIComponent(r.id) === id),
       )
     : [];
   const yr = (
@@ -341,13 +343,17 @@ function App() {
         {err && (
           <p role="alert">
             {t
-              ? err.includes("sign")
-                ? "மீண்டும் உள்நுழையவும்"
-                : "தரவைப் பெற முடியவில்லை. இணைப்பையும் உள்ளீட்டையும் சரிபார்க்கவும்."
+              ? err.includes("அளவீட்டை")
+                ? err
+                : err.includes("sign")
+                  ? "மீண்டும் உள்நுழையவும்"
+                  : "தரவைப் பெற முடியவில்லை. இணைப்பையும் உள்ளீட்டையும் சரிபார்க்கவும்."
               : err}{" "}
-            <button onClick={() => N(n + 1)}>
-              {tr("Retry", "மீண்டும் முயல்க")}
-            </button>
+            {path && (
+              <button onClick={() => N(n + 1)}>
+                {tr("Retry", "மீண்டும் முயல்க")}
+              </button>
+            )}
           </p>
         )}
         {path && !data && !err && (
@@ -360,18 +366,30 @@ function App() {
               <input
                 placeholder={tr("District", "மாவட்டம் (ஆங்கிலத்தில்)")}
                 defaultValue={query.get("district") || ""}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                }}
                 onBlur={(e) => set("district", e.target.value.trim())}
               />
               <input
                 placeholder={tr("Station code", "நிலையக் குறியீடு")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                }}
                 onBlur={(e) => set("station", e.target.value.trim())}
               />
-              <select onChange={(e) => set("parameter", e.target.value)}>
+              <select
+                aria-label={tr("Parameter", "அளவுரு")}
+                value={query.get("parameter") || ""}
+                onChange={(e) => set("parameter", e.target.value)}
+              >
                 <option value="">
                   {tr("All parameters", "அனைத்து அளவுருக்கள்")}
                 </option>
                 {Object.keys(units).map((k) => (
-                  <option key={k}>{status(k)}</option>
+                  <option key={k} value={k}>
+                    {status(k)}
+                  </option>
                 ))}
               </select>
             </div>
@@ -429,6 +447,14 @@ function App() {
               ["pdf", "csv"].map((k) => (
                 <button
                   key={k}
+                  disabled={
+                    !data?.status ||
+                    ["year", "district", "station", "parameter"].some(
+                      (key) =>
+                        String(data.filters?.[key] ?? "") !==
+                        (query.get(key) ?? ""),
+                    )
+                  }
                   onClick={() =>
                     run(async () => {
                       const a = document.createElement("a");
@@ -557,31 +583,51 @@ function App() {
         {idx === 3 && (
           <>
             <form
-              onChange={() => S(null)}
+              onChange={() => {
+                assessmentRequest.current++;
+                S(null);
+                E("");
+              }}
               onSubmit={(e) => {
                 e.preventDefault();
                 const v = Object.fromEntries(new FormData(e.currentTarget));
-                run(async () =>
-                  S(
-                    await call(
-                      "assessments",
-                      Object.fromEntries(
-                        Object.entries(units)
-                          .filter(([k]) => v[k] !== "")
-                          .map(([k, unit]) => [
-                            k,
-                            { unit, value: Number(v[k]) },
-                          ]),
-                      ),
-                    ),
-                  ),
+                const request = ++assessmentRequest.current;
+                const values = Object.entries(units).filter(
+                  ([k]) => v[k] !== "",
                 );
+                if (!values.length) {
+                  E(
+                    tr(
+                      "Enter at least one measurement.",
+                      "குறைந்தது ஒரு அளவீட்டை உள்ளிடவும்.",
+                    ),
+                  );
+                  return;
+                }
+                E("");
+                S(null);
+                const payload = Object.fromEntries(
+                  values.map(([k, unit]) => [k, { unit, value: Number(v[k]) }]),
+                );
+                call("assessments", payload)
+                  .then((result) => {
+                    if (request === assessmentRequest.current) S(result);
+                  })
+                  .catch((error) => {
+                    if (request === assessmentRequest.current) E(error.message);
+                  });
               }}
             >
               {Object.entries(units).map(([k, u]) => (
                 <label key={k}>
                   {status(k)} · {status(u)}
-                  <input type="number" step="any" min="0" name={k} />
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    max={k === "pH" ? 14 : undefined}
+                    name={k}
+                  />
                 </label>
               ))}
               <button>{tr("Analyse", "மதிப்பிடு")}</button>
@@ -680,4 +726,3 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
-
