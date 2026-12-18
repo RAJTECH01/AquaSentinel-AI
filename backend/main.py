@@ -16,7 +16,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="AquaSentinel historical monitoring", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"])
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173","https://aquasentinel-rajtech01.onrender.com"],allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"])
 
 
 @app.get("/api/readings")
@@ -120,3 +120,4 @@ def health():
     if not STATE.is_file() or not get_rows("SELECT 1 FROM samples LIMIT 1",path=STATE):
         raise HTTPException(503, "Data unavailable")
     return {"status":"ok"}
+
