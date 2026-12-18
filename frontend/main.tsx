@@ -4,6 +4,39 @@ import { Droplets, ArrowRight } from "lucide-react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./style.css";
+import {
+  LayoutDashboard,
+  Map,
+  Database,
+  FlaskConical,
+  BrainCircuit,
+  Scale,
+  Bell,
+  FileChartColumn,
+  Settings,
+  Info,
+  Lock,
+  Menu,
+  X,
+  Layers,
+  Radio,
+  BookOpen,
+  Activity,
+} from "lucide-react";
+const icons = [
+  LayoutDashboard,
+  Map,
+  Radio,
+  FlaskConical,
+  BrainCircuit,
+  Scale,
+  Bell,
+  Database,
+  FileChartColumn,
+  Settings,
+  Info,
+  Lock,
+];
 const Ocean = React.lazy(() => import("./Ocean"));
 const api =
   import.meta.env.VITE_API_BASE_URL ||
@@ -102,6 +135,7 @@ function MapView({ rows, point, setPoint }: any) {
   return <div id="geo" />;
 }
 function App() {
+  const [open, O] = useState(false);
   const [hash, H] = useState(location.hash),
     [t, T] = useState(localStorage.lang === "ta"),
     [dark, D] = useState(localStorage.dark === "true"),
@@ -134,6 +168,7 @@ function App() {
           : "";
   useEffect(() => {
     window.onhashchange = () => {
+      O(false);
       H(location.hash);
       Q("");
       F("");
@@ -179,7 +214,8 @@ function App() {
     : [];
   const yr = (
     <select
-      value={query.get("year") || ""}
+      aria-label={t ? "ஆண்டு" : "Year"}
+      value={query.get("year") || (map ? "2023" : "")}
       onChange={(e) => set("year", e.target.value)}
     >
       {!map && <option value="">2020 – 2023</option>}
@@ -188,6 +224,30 @@ function App() {
       ))}
     </select>
   );
+  useEffect(() => {
+    document.documentElement.lang = t ? "ta" : "en";
+    document.title = (labels[idx] || "AquaSentinel") + " · AquaSentinel AI";
+  }, [idx, t]);
+  const tr = (x: string, y: string) => (t ? y : x);
+  const status = (k: string) =>
+    (
+      ({
+        within_acceptable: tr("Within limits", "வரம்பிற்குள்"),
+        outside_limit: tr("Outside limits", "வரம்பு மீறல்"),
+        above_acceptable_conditional_range: tr(
+          "Conditional review",
+          "நிபந்தனை மதிப்பாய்வு",
+        ),
+        review: tr("Review", "மதிப்பாய்வு"),
+        exceedance: tr("Exceedance", "வரம்பு மீறல்"),
+        missing: tr("Missing", "தரவு இல்லை"),
+        conflict: tr("Conflicting", "முரண்பாடு"),
+        informational: tr("For reference", "தகவலுக்கு மட்டும்"),
+        chloride: tr("Chloride", "குளோரைடு"),
+        fluoride: tr("Fluoride", "ஃப்ளூரைடு"),
+        unitless: tr("Unitless", "அலகில்லை"),
+      }) as Record<string, string>
+    )[k] || k;
   const toggle = (
     <button
       onClick={() => {
@@ -206,7 +266,9 @@ function App() {
   if (!page)
     return (
       <main>
-        <React.Suspense fallback={null}><Ocean /></React.Suspense>
+        <React.Suspense fallback={null}>
+          <Ocean />
+        </React.Suspense>
         <header>
           {logo}
           <a href="#/about">{labels[10]}</a>
@@ -214,7 +276,7 @@ function App() {
           <a href="#/login">{labels[11]}</a>
         </header>
         <article>
-          <small>TAMIL NADU　 /　 2020 — 2023</small>
+          <small>{tr("TAMIL NADU", "தமிழ்நாடு")}　 /　 2020 — 2023</small>
           <h1>
             {t ? (
               "ஒவ்வொரு துளியும்"
@@ -240,70 +302,127 @@ function App() {
     );
   return (
     <div className={dark ? "shell dark" : "shell"}>
-      <aside>
+      <aside className={open ? "show" : ""}>
+        <button
+          className="mobile"
+          onClick={() => O(false)}
+          aria-label={tr("Close", "மூடு")}
+        >
+          <X />
+        </button>
         {logo}
         {tabs.map((k, i) => (
-          <a className={i === idx ? "on" : ""} key={k} href={"#/" + k}>
+          <a
+            className={i === idx ? "on" : ""}
+            key={k}
+            href={"#/" + k}
+            onClick={() => O(false)}
+          >
+            {React.createElement(icons[i], { size: 18 })}
             {labels[i]}
           </a>
         ))}
       </aside>
-      <section>
+      <section key={hash}>
         <header>
-          <small>AQUASENTINEL　 /　 TN</small>
+          <button
+            className="mobile"
+            aria-label={tr("Menu", "பட்டி")}
+            onClick={() => O(true)}
+          >
+            <Menu />
+          </button>
+          <small>
+            <a href="#/">AQUASENTINEL　 /　 TN</a>
+          </small>
           {toggle}
         </header>
         <h2>{labels[idx] || "404"}</h2>
         {err && (
           <p role="alert">
-            {err} <button onClick={() => N(n + 1)}>Retry</button>
+            {t
+              ? err.includes("sign")
+                ? "மீண்டும் உள்நுழையவும்"
+                : "தரவைப் பெற முடியவில்லை. இணைப்பையும் உள்ளீட்டையும் சரிபார்க்கவும்."
+              : err}{" "}
+            <button onClick={() => N(n + 1)}>
+              {tr("Retry", "மீண்டும் முயல்க")}
+            </button>
           </p>
         )}
-        {path && !data && !err && <p>Loading monitoring data…</p>}
+        {path && !data && !err && (
+          <p>{tr("Loading monitoring data…", "தரவு ஏற்றப்படுகிறது…")}</p>
+        )}
         {dash && (
           <>
-            {yr}
-            <input
-              placeholder="District"
-              defaultValue={query.get("district") || ""}
-              onBlur={(e) => set("district", e.target.value.trim())}
-            />
-            <input
-              placeholder="Station code"
-              onBlur={(e) => set("station", e.target.value.trim())}
-            />
-            <select onChange={(e) => set("parameter", e.target.value)}>
-              <option value="">All parameters</option>
-              {Object.keys(units).map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
+            <div className="filters">
+              {yr}
+              <input
+                placeholder={tr("District", "மாவட்டம் (ஆங்கிலத்தில்)")}
+                defaultValue={query.get("district") || ""}
+                onBlur={(e) => set("district", e.target.value.trim())}
+              />
+              <input
+                placeholder={tr("Station code", "நிலையக் குறியீடு")}
+                onBlur={(e) => set("station", e.target.value.trim())}
+              />
+              <select onChange={(e) => set("parameter", e.target.value)}>
+                <option value="">
+                  {tr("All parameters", "அனைத்து அளவுருக்கள்")}
+                </option>
+                {Object.keys(units).map((k) => (
+                  <option key={k}>{status(k)}</option>
+                ))}
+              </select>
+            </div>
             {data?.status && (
               <>
                 <div className="cards">
                   {["stations", "samples", "recorded", "slots"].map((k, i) => (
                     <div key={k}>
-                      {t ? ["நிலையங்கள்", "மாதிரிகள்", "பதிவுகள்", "மொத்தம்"][i] : k}
+                      {React.createElement(
+                        [Radio, Layers, BookOpen, Activity][i],
+                        { size: 20 },
+                      )}
+                      {t
+                        ? ["நிலையங்கள்", "மாதிரிகள்", "பதிவுகள்", "மொத்தப் புலங்கள்"][i]
+                        : k}
                       <strong>{data[k].toLocaleString()}</strong>
                     </div>
                   ))}
                 </div>
-                <h3>{t ? "மதிப்பீடு" : "Measurement distribution"}</h3>
-                {Object.entries(data.status).map(([k, v]: any) => (
-                  <div className="row" key={k}>
-                    {k.replaceAll("_", " ")} · {v.toLocaleString()}
-                    <progress value={v} max={data.slots} />
+                <div className="panels">
+                  <div>
+                    <h3>{t ? "மதிப்பீடு" : "Measurement distribution"}</h3>
+                    {Object.entries(data.status).map(([k, v]: any) => (
+                      <div className="row" key={k}>
+                        {status(k)}{" "}
+                        <b>
+                          {v.toLocaleString()} ·{" "}
+                          {((100 * v) / data.slots).toFixed(1)}%
+                        </b>
+                        <progress value={v} max={data.slots} />
+                      </div>
+                    ))}
+                    {!data.slots && tr("No matches", "பதிவுகள் இல்லை")}
                   </div>
-                ))}
-                {!data.slots && "No matches"}
-                <h3>Annual measurements</h3>
-                {Object.entries(data.annual).map(([k, v]: any) => (
-                  <div className="row" key={k}>
-                    {k}　{Object.values<number>(v).reduce((a, b) => a + b, 0)}{" "}
-                    measurements · {v.outside_limit || 0} outside limits
+                  <div>
+                    <h3>{tr("Annual measurements", "ஆண்டுவாரி அளவீடுகள்")}</h3>
+                    {Object.entries(data.annual).map(([k, v]: any) => (
+                      <div className="row" key={k}>
+                        {k}　
+                        {Object.values<number>(v).reduce((a, b) => a + b, 0)}{" "}
+                        {tr("measurements", "அளவீடுகள்")} · {v.outside_limit || 0}{" "}
+                        {status("outside_limit")}
+                      </div>
+                    ))}
                   </div>
-                ))}
-                <p>{data.warning}</p>
+                </div>
+                <p>
+                  {t
+                    ? "வரலாற்றுப் பதிவுகள். அலகுகள் உறுதி செய்யப்படவில்லை. ஆர்சனிக் மற்றும் நுண்ணுயிர் சோதனைத் தகவல்கள் இல்லை."
+                    : data.warning}
+                </p>
               </>
             )}
             {idx === 8 &&
@@ -326,7 +445,7 @@ function App() {
                     })
                   }
                 >
-                  Download {k.toUpperCase()}
+                  {tr("Download", "பதிவிறக்கு")} {k.toUpperCase()}
                 </button>
               ))}
           </>
@@ -342,26 +461,35 @@ function App() {
               ))}
             </select>
             <p>
-              Click the map to change the search centre. Latest visits within
-              the selected year.
+              {tr(
+                "Click the map to change the search centre. Latest visits within the selected year.",
+                "தேடல் மையத்தை மாற்ற வரைபடத்தைத் தொடவும். தேர்ந்த ஆண்டின் சமீபத்திய பதிவுகள்.",
+              )}
             </p>
             <MapView rows={data?.ranked || []} point={point} setPoint={P} />
             {data?.ranked && (
               <>
                 <p>
-                  {data.comparable_count} comparable · {data.incomplete_count}{" "}
-                  incomplete. {data.order}
+                  {data.comparable_count} {tr("comparable", "ஒப்பிடக்கூடியவை")} ·{" "}
+                  {data.incomplete_count} {tr("incomplete", "முழுமையற்றவை")}.{" "}
+                  {t
+                    ? "வரம்பு மீறல், மதிப்பாய்வு, சமீபத்திய தேதி, தூரம், நிலையக் குறியீடு என வரிசைப்படுத்தப்பட்டுள்ளது."
+                    : data.order}
                 </p>
                 {[...data.ranked, ...data.unranked].map((r, i) => (
                   <details key={r.id}>
                     <summary>
-                      {r.missing.length ? "Unranked" : i + 1}　{r.name} ·{" "}
-                      {r.distance_km} km · {r.collected_at} · Outside{" "}
-                      {r.outside.join(", ") || "—"}
+                      {r.missing.length
+                        ? tr("Unranked", "தரவரிசை இல்லை")
+                        : i + 1}
+                      　{r.name} · {r.distance_km} km · {r.collected_at} ·{" "}
+                      {tr("Outside", "வரம்பு மீறல்")}{" "}
+                      {r.outside.map(status).join(", ") || "—"}
                     </summary>
                     {Object.entries(r.measurements).map(([k, v]: any) => (
                       <p key={k}>
-                        {k} {v.value ?? "Unknown"} {v.unit} · {v.status}
+                        {status(k)} {v.value ?? tr("Unknown", "தெரியவில்லை")}{" "}
+                        {status(v.unit || "")} · {status(v.status)}
                       </p>
                     ))}
                   </details>
@@ -373,21 +501,29 @@ function App() {
         {[2, 6].includes(idx) && (
           <>
             <input
-              placeholder="Search"
+              placeholder={tr("Search", "தேடுக")}
               value={q}
               onChange={(e) => Q(e.target.value)}
             />
-            {data && <p>{list.length} matches</p>}
+            {data && (
+              <p>
+                {list.length} {tr("matches", "பதிவுகள்")}
+              </p>
+            )}
             {list.slice(0, limit).map((r, i) => (
               <div className="row" key={i}>
                 {idx === 2 ? (
-                  <a href={"#/sources/" + encodeURIComponent(r.id)}>
+                  <a
+                    href={
+                      id ? "#/sources" : "#/sources/" + encodeURIComponent(r.id)
+                    }
+                  >
                     {r.name} · {r.id} · {r.district}
                   </a>
                 ) : (
                   <>
-                    {r.source_id} · {r.collected_at} · {r.parameter} {r.value}{" "}
-                    {r.unit} · {r.category}{" "}
+                    {r.source_id} · {r.collected_at} · {status(r.parameter)}{" "}
+                    {r.value} {status(r.unit)} · {status(r.category)}{" "}
                     {r.acknowledged_at || (
                       <button
                         onClick={() =>
@@ -404,7 +540,7 @@ function App() {
                           })
                         }
                       >
-                        Acknowledge
+                        {tr("Acknowledge", "பதிவுசெய்")}
                       </button>
                     )}
                   </>
@@ -412,13 +548,16 @@ function App() {
               </div>
             ))}
             {limit < list.length && (
-              <button onClick={() => B(limit + 30)}>More</button>
+              <button onClick={() => B(limit + 30)}>
+                {tr("More", "மேலும்")}
+              </button>
             )}
           </>
         )}
         {idx === 3 && (
           <>
             <form
+              onChange={() => S(null)}
               onSubmit={(e) => {
                 e.preventDefault();
                 const v = Object.fromEntries(new FormData(e.currentTarget));
@@ -441,28 +580,38 @@ function App() {
             >
               {Object.entries(units).map(([k, u]) => (
                 <label key={k}>
-                  {k} · {u}
+                  {status(k)} · {status(u)}
                   <input type="number" step="any" min="0" name={k} />
                 </label>
               ))}
-              <button>Analyse</button>
+              <button>{tr("Analyse", "மதிப்பிடு")}</button>
             </form>
             {data?.results &&
               Object.entries(data.results).map(([k, v]: any) => (
                 <p key={k}>
-                  {k} · {v.status}
+                  {status(k)} · {status(v.status)}
                 </p>
               ))}
-            <p>{data?.condition}</p>
+            <p>
+              {t && data?.condition
+                ? "மாற்று ஆதாரம் இல்லாதபோது மட்டுமே நிபந்தனை வரம்பு பொருந்தும். மாற்று ஆதாரத்தின் நிலை தெரியவில்லை."
+                : data?.condition}
+            </p>
           </>
         )}
         {idx === 4 && (
           <>
-            <h3>Next-visit nitrate · Histogram gradient boosting</h3>
+            <h3>
+              {tr(
+                "Next-visit nitrate · Histogram gradient boosting",
+                "அடுத்த சோதனையில் நைட்ரேட் · ஹிஸ்டோகிராம் கிரேடியன்ட் பூஸ்டிங்",
+              )}
+            </h3>
             <p>
-              2023 evaluation · 4,156 pairs. Recall 86.96%, precision 63.68%, F1
-              73.52%. Previous-status F1 73.37%. 791 false positives. Further
-              validation required. Live predictions unavailable.
+              {tr(
+                "2023 evaluation · 4,156 pairs. Recall 86.96%, precision 63.68%, F1 73.52%. Previous-status F1 73.37%. 791 false positives. Further validation required. Live predictions unavailable.",
+                "2023 மதிப்பீடு · 4,156 ஜோடிகள். கண்டறிதல் 86.96%, துல்லியம் 63.68%, F1 73.52%. முந்தைய நிலை அடிப்படையில் F1 73.37%. 791 தவறான எச்சரிக்கைகள். கூடுதல் சரிபார்ப்பு தேவை. நேரடி கணிப்பு கிடைக்கவில்லை.",
+              )}
             </p>
           </>
         )}
@@ -473,13 +622,15 @@ function App() {
               D(!dark);
             }}
           >
-            Light / Dark
+            {tr("Light / Dark", "பகல் / இரவு")}
           </button>
         )}
         {idx === 10 && (
           <p>
-            Explore historical monitoring from the National Water Data Portal.
-            Source comparisons cover six parameters. EC is informational.
+            {tr(
+              "Explore historical monitoring from the National Water Data Portal. Source comparisons cover six parameters. EC is informational.",
+              "தேசிய நீர்த் தரவுத் தளத்தின் வரலாற்றுப் பதிவுகள். ஆறு அளவுருக்கள் உள்ளன. EC தகவலுக்கு மட்டும்.",
+            )}
           </p>
         )}
         {idx === 11 && (
@@ -499,9 +650,10 @@ function App() {
               type="password"
               name="pass"
               required
-              placeholder="Admin key"
+              autoComplete="current-password"
+              placeholder={tr("Admin key", "நிர்வாகச் சாவி")}
             />
-            <button>Login</button>
+            <button>{tr("Login", "உள்நுழை")}</button>
           </form>
         )}
         {token && (
@@ -515,7 +667,7 @@ function App() {
               })
             }
           >
-            Logout
+            {tr("Logout", "வெளியேறு")}
           </button>
         )}
         <footer>
