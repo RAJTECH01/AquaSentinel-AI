@@ -1,0 +1,72 @@
+"""Portable inference from a reviewed numeric tree export. Never load user models."""
+import json
+import math
+import statistics
+from functools import lru_cache
+from pathlib import Path
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field, ConfigDict
+from multi import FIELDS, get_rows
+from state_db import STATE
+
+router = APIRouter()
+ARTIFACT = Path(__file__).with_name("nitrate-v3.json")
+
+
+def visits(station=None):
+    columns = ",".join(f"max(case when parameter='{k}' then value end) as {k}" for k in FIELDS)
+    where = "WHERE s.source_id=?" if station else ""
+    return get_rows(f"""SELECT s.source_id station, collected_at date,latitude,longitude,{columns}
+        FROM samples s JOIN measurements m ON s.id=m.sample_id {where}
+        GROUP BY s.id ORDER BY station,date""", (station,) if station else (), path=STATE)
+
+
+def features(rows):
+    last = rows[-1]
+    h = [r["NO3"] for r in rows if r["NO3"] is not None]
+    return [last[k] for k in FIELDS] + [
+        int(last["date"][5:7]), len(h), statistics.mean(h), statistics.median(h),
+        statistics.mean(x > 45 for x in h), statistics.mean(h[-3:]),
+        h[-1]-h[-2] if len(h)>1 else None, last["latitude"], last["longitude"],
+        min(h), max(h), statistics.pstdev(h)]
+
+
+def score(model, vector):
+    total = model["bias"]
+    for tree in model["trees"]:
+        node = tree[0]
+        while len(node)>1:
+            key, threshold, missing_left, left, right = node
+            v = vector[key]
+            go_left = missing_left if v is None else v <= threshold
+            node = tree[left if go_left else right]
+        total += node[0]
+    return 1/(1+math.exp(-total))
+
+
+@lru_cache
+def artifact():
+    if not ARTIFACT.exists():
+        raise HTTPException(503, "Research model unavailable")
+    return json.loads(ARTIFACT.read_text())
+
+
+class Station(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    station: str = Field(min_length=1,max_length=100,pattern=r"\S")
+
+
+@router.post("/api/predictions")
+def predict(body: Station):
+    rows = visits(body.station.strip())
+    if not rows:
+        raise HTTPException(404, "Unknown station")
+    if rows[-1]["NO3"] is None:
+        raise HTTPException(422, "Latest nitrate missing or conflicting")
+    model = artifact()
+    value = score(model, features(rows))
+    return dict(station=rows[-1]["station"], as_of=rows[-1]["date"], measured_no3=rows[-1]["NO3"],
+                version=model["version"], score=value, cutoff=model["cutoff"],
+                predicted_exceedance=value>=model["cutoff"], research_only=True,
+                target="Next sampled visit NO3 > 45 mg/L (assumed units)",
+                warning="Historical experiment, uncalibrated score. No current water or safety assessment.")

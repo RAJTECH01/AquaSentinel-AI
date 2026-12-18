@@ -1,3 +1,4 @@
+import { Datasets, Prediction } from "./PhaseSix";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Droplets, ArrowRight } from "lucide-react";
@@ -645,6 +646,7 @@ function App() {
             </p>
           </>
         )}
+        {idx === 7 && <Datasets t={t} call={call} token={token} api={api} />}
         {idx === 4 && (
           <>
             <h3>
@@ -655,10 +657,11 @@ function App() {
             </h3>
             <p>
               {tr(
-                "2023 evaluation · 4,156 pairs. Recall 86.96%, precision 63.68%, F1 73.52%. Previous-status F1 73.37%. 791 false positives. Further validation required. Live predictions unavailable.",
-                "2023 மதிப்பீடு · 4,156 ஜோடிகள். கண்டறிதல் 86.96%, துல்லியம் 63.68%, F1 73.52%. முந்தைய நிலை அடிப்படையில் F1 73.37%. 791 தவறான எச்சரிக்கைகள். கூடுதல் சரிபார்ப்பு தேவை. நேரடி கணிப்பு கிடைக்கவில்லை.",
+                "2023 evaluation · 4,156 pairs. Recall 87.90%, precision 63.64%, F1 73.83%. Previous-status F1 73.37%. 801 false positives. Further validation required.",
+                "2023 மதிப்பீடு · 4,156 ஜோடிகள். கண்டறிதல் 87.90%, துல்லியம் 63.64%, F1 73.83%. முந்தைய நிலை அடிப்படையில் F1 73.37%. 801 தவறான எச்சரிக்கைகள். கூடுதல் சரிபார்ப்பு தேவை.",
               )}
             </p>
+            <Prediction t={t} call={call} />
           </>
         )}
         {idx === 9 && (

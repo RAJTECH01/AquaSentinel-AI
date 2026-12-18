@@ -482,3 +482,4 @@ article {
   }
 }
 @media(max-width:600px){.filters{grid-template-columns:1fr}article .cta{margin:0 10px 12px 0}main header{padding-top:12px}.panels .row b{display:block;float:none}.filters input,.filters select{font-size:16px}}
+.imports{overflow-wrap:anywhere;margin-block:2rem}form label, form select, .imports input{min-width:0;max-width:100%}form select{display:block;width:100%;margin-block:10px}form:has(select),.imports form{display:flex;flex-direction:column;gap:14px}

@@ -84,3 +84,5 @@ Run python admin.py once to provision a random private key in ignored data/admin
 - GET /api/dashboard and GET /api/reports/export?format=pdf or format=csv accept optional district, year, station and parameter. Reports require admin. Dashboard counts slots per sample and parameter including gaps. Recorded excludes conflicts and missing. PDF summarizes the filtered set. CSV includes row IDs and the snapshot hash.
 - GET /api/state/sources accepts optional district. GET /api/state/sources/compare?lat=11.01&lon=76.96 uses statewide history with the same ranking rules. State sample IDs reference the raw snapshot, not the pilot assessment endpoint.
 - Public read data is historical. These are aggregate monitoring results, not safety determinations. Run python -m unittest for tests.
+
+[Phase 6 setup, admin imports and research inference](PHASE6.md)

@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from feasibility import assess
+from cloud import with_acknowledgements
 from storage import DATA, queue, seed, snapshot
 
 
@@ -31,7 +32,7 @@ def feasibility():
 
 @app.get("/api/alerts")
 def alerts(category: Literal["exceedance", "review"] | None = None, pending: bool = False):
-    return queue(category, pending)
+    return with_acknowledgements(queue(category), pending)
 
 from fastapi import HTTPException
 from multi import get_rows
@@ -112,6 +113,10 @@ def compare_sources(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
 from admin import router as admin_router
 from reports import router as report_router
 
+from datasets import router as dataset_router
+from prediction import router as prediction_router
+app.include_router(dataset_router)
+app.include_router(prediction_router)
 app.include_router(admin_router)
 app.include_router(report_router)
 

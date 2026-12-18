@@ -1,6 +1,7 @@
 """Historical queue derived from immutable sample values and versioned rules."""
 from contextlib import closing
 from assessment import VERSION, classify
+from cloud import configured, store, with_acknowledgements
 from storage import DB, RULE, acknowledge, connect
 
 
@@ -28,12 +29,14 @@ def alerts(parameter=None, pending=False, path=DB):
             if status in ("outside_limit","above_acceptable_conditional_range"):
                 result.append(dict(row, status=status, kind="historical", standard=VERSION,
                                    category="exceedance" if status=="outside_limit" else "review"))
-        return result
+        return with_acknowledgements(result,pending) if path==DB else result
 
 
 def ack(sample_id, parameter, path=DB):
     if not any(r["sample_id"] == sample_id for r in alerts(parameter,True,path)):
         return 0
+    if path==DB and configured():
+        return store("ack",sample=sample_id,parameter=parameter,version=VERSION)
     if parameter == "fluoride":
         return acknowledge(sample_id,path)
     with closing(connect(path)) as db, db:

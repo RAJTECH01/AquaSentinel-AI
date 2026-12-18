@@ -1,0 +1,65 @@
+{
+  "sha256": "5d02896d335efe04fa3b36400a929432f8cf60e0a55145705306205d4afd673a",
+  "sklearn": "1.9.0",
+  "params": {
+    "categorical_features": "from_dtype",
+    "class_weight": null,
+    "early_stopping": false,
+    "interaction_cst": null,
+    "l2_regularization": 3,
+    "learning_rate": 0.05,
+    "loss": "log_loss",
+    "max_bins": 255,
+    "max_depth": null,
+    "max_features": 1.0,
+    "max_iter": 160,
+    "max_leaf_nodes": 5,
+    "min_samples_leaf": 30,
+    "monotonic_cst": null,
+    "n_iter_no_change": 10,
+    "random_state": 42,
+    "scoring": "loss",
+    "tol": 1e-07,
+    "validation_fraction": 0.1,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "validation_f1": 0.7559880239520959,
+  "cutoff": 0.34,
+  "test_year": 2023,
+  "n": 4156,
+  "test": {
+    "precision": 0.6364049024058103,
+    "recall": 0.8789968652037617,
+    "f1": 0.7382833070036862,
+    "average_precision": 0.7795468306371642,
+    "brier": 0.14496312011173978,
+    "confusion": [
+      [
+        1760,
+        801
+      ],
+      [
+        193,
+        1402
+      ]
+    ]
+  },
+  "baseline": {
+    "precision": 0.7039170506912442,
+    "recall": 0.7661442006269592,
+    "f1": 0.7337135995196638,
+    "average_precision": 0.6290517254935531,
+    "brier": 0.21342637151106833,
+    "confusion": [
+      [
+        2047,
+        514
+      ],
+      [
+        373,
+        1222
+      ]
+    ]
+  }
+}
