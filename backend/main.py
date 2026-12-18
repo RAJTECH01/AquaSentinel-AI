@@ -119,5 +119,5 @@ def health():
     from state_db import STATE
     if not STATE.is_file() or not get_rows("SELECT 1 FROM samples LIMIT 1",path=STATE):
         raise HTTPException(503, "Data unavailable")
-    return {"status":"ok"}
+    return {"status": "ok", "service": "aquasentinel-api"}
 
