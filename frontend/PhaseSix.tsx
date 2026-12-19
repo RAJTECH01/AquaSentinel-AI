@@ -1,8 +1,10 @@
+import { PredictionHistory, usePredictionHistory } from "./PredictionHistory";
 import React, { useEffect, useState } from "react";
 
 type Props = { t: boolean; call: (path: string, body?: any) => Promise<any> };
 
 export function Prediction({ t, call }: Props) {
+  const history = usePredictionHistory();
   const [stations, setStations] = useState<any[]>([]);
   const [selected, select] = useState("");
   const [result, show] = useState<any>();
@@ -14,83 +16,90 @@ export function Prediction({ t, call }: Props) {
       .catch(() => fail(true));
   }, []);
   return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault();
-        show(null);
-        fail(false);
-        wait(true);
-        try {
-          show(await call("predictions", { station: selected }));
-        } catch {
-          fail(true);
-        } finally {
-          wait(false);
-        }
-      }}
-    >
-      <label>
-        {t ? "கண்காணிப்பு நிலையம்" : "Monitoring station"}
-        <select
-          required
-          disabled={busy}
-          value={selected}
-          onChange={(e) => {
-            select(e.target.value);
-            show(null);
-            fail(false);
-          }}
-        >
-          <option value="">
-            {t ? "நிலையத்தைத் தேர்வு செய்க" : "Choose a station"}
-          </option>
-          {stations.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name} · {r.district} · {r.id}
+    <>
+      {" "}
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          show(null);
+          fail(false);
+          wait(true);
+          try {
+            const prediction = await call("predictions", { station: selected });
+            show(prediction);
+            history.append(prediction);
+          } catch {
+            fail(true);
+          } finally {
+            wait(false);
+          }
+        }}
+      >
+        <label>
+          {t ? "கண்காணிப்பு நிலையம்" : "Monitoring station"}
+          <select
+            required
+            disabled={busy}
+            value={selected}
+            onChange={(e) => {
+              select(e.target.value);
+              show(null);
+              fail(false);
+            }}
+          >
+            <option value="">
+              {t ? "நிலையத்தைத் தேர்வு செய்க" : "Choose a station"}
             </option>
-          ))}
-        </select>
-      </label>
-      <button disabled={!selected || busy}>
-        {busy ? "…" : t ? "ஆய்வுக் கணிப்பு" : "Run research prediction"}
-      </button>
-      {error && (
-        <p role="alert">
-          {t
-            ? "நிலையத் தரவு அல்லது சமீபத்திய நைட்ரேட் அளவு கிடைக்கவில்லை."
-            : "Station data or latest nitrate unavailable. Check the connection and station."}
-        </p>
-      )}
-      {result && (
-        <div role="status">
-          <p>
-            {t ? "கடைசி பதிவு" : "Last observation"} · {result.as_of} · NO₃{" "}
-            {result.measured_no3} mg/L
-          </p>
-          <strong>
+            {stations.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name} · {r.district} · {r.id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button disabled={!selected || busy}>
+          {busy ? "…" : t ? "ஆய்வுக் கணிப்பு" : "Run research prediction"}
+        </button>
+        {error && (
+          <p role="alert">
             {t
-              ? "அடுத்த மாதிரியில் NO₃ > 45 mg/L எனக் கணிப்பா?"
-              : "Predicted NO₃ above 45 mg/L at next sample?"}{" "}
-            {result.predicted_exceedance
-              ? t
-                ? "ஆம்"
-                : "Yes"
-              : t
-                ? "இல்லை"
-                : "No"}
-          </strong>
-          <p>
-            {result.version} · {t ? "மதிப்பெண்" : "Score"}{" "}
-            {result.score.toFixed(3)} · {t ? "வரம்பு" : "Cutoff"} {result.cutoff}
+              ? "நிலையத் தரவு அல்லது சமீபத்திய நைட்ரேட் அளவு கிடைக்கவில்லை."
+              : "Station data or latest nitrate unavailable. Check the connection and station."}
           </p>
-        </div>
-      )}
-      <small>
-        {t
-          ? "2020–23 வரலாற்று ஆய்வு மட்டும். அலகுகள் ஊகிக்கப்பட்டவை. இது நிகழ்தகவோ இன்றைய குடிநீர் பாதுகாப்பு மதிப்பீடோ அல்ல."
-          : "Historical research only (2020–23). Assumed units. The score is uncalibrated. It cannot establish current drinking water safety."}
-      </small>
-    </form>
+        )}
+        {result && (
+          <div role="status">
+            <p>
+              {t ? "கடைசி பதிவு" : "Last observation"} · {result.as_of} · NO₃{" "}
+              {result.measured_no3} mg/L
+            </p>
+            <strong>
+              {t
+                ? "அடுத்த மாதிரியில் NO₃ > 45 mg/L எனக் கணிப்பா?"
+                : "Predicted NO₃ above 45 mg/L at next sample?"}{" "}
+              {result.predicted_exceedance
+                ? t
+                  ? "ஆம்"
+                  : "Yes"
+                : t
+                  ? "இல்லை"
+                  : "No"}
+            </strong>
+            <p>
+              {result.version} · {t ? "மதிப்பெண்" : "Score"}{" "}
+              {result.score.toFixed(3)} · {t ? "வரம்பு" : "Cutoff"}{" "}
+              {result.cutoff}
+            </p>
+          </div>
+        )}
+        <small>
+          {t
+            ? "2020–23 வரலாற்று ஆய்வு மட்டும். அலகுகள் ஊகிக்கப்பட்டவை. இது நிகழ்தகவோ இன்றைய குடிநீர் பாதுகாப்பு மதிப்பீடோ அல்ல."
+            : "Historical research only (2020–23). Assumed units. The score is uncalibrated. It cannot establish current drinking water safety."}
+        </small>
+      </form>
+      <PredictionHistory history={history} busy={busy} t={t} />
+    </>
   );
 }
 

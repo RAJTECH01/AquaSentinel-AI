@@ -1,3 +1,4 @@
+import { Nearby, LocationBar, useLocation } from "./Nearby";
 import { Analytics, Monitoring } from "./Monitoring";
 import { Datasets, Prediction } from "./PhaseSix";
 import React, { useEffect, useState } from "react";
@@ -137,6 +138,7 @@ function MapView({ rows, point, setPoint }: any) {
   return <div id="geo" />;
 }
 function App() {
+  const gps = useLocation();
   const assessmentRequest = React.useRef(0);
   const [pilot, Pilot] = useState(false);
   const [open, O] = useState(false);
@@ -158,7 +160,7 @@ function App() {
     query = new URLSearchParams(filter);
   const path = dash
     ? "dashboard?" + filter
-    : map
+    : map && !gps.origin && !gps.searching
       ? "state/sources/compare?lat=" +
         point[0] +
         "&lon=" +
@@ -174,6 +176,7 @@ function App() {
     window.onhashchange = () => {
       O(false);
       Pilot(false);
+      gps.reset();
       assessmentRequest.current++;
       H(location.hash);
       Q("");
@@ -492,49 +495,75 @@ function App() {
         {map && (
           <>
             {yr}
-            <select onChange={(e) => set("radius_km", e.target.value)}>
+            <select
+              aria-label={tr("Radius", "சுற்றளவு")}
+              value={query.get("radius_km") || "25"}
+              onChange={(e) => set("radius_km", e.target.value)}
+            >
               {[25, 5, 10, 50, 100].map((k) => (
                 <option value={k} key={k}>
                   {k} km
                 </option>
               ))}
             </select>
-            <p>
-              {tr(
-                "Click the map to change the search centre. Latest visits within the selected year.",
-                "தேடல் மையத்தை மாற்ற வரைபடத்தைத் தொடவும். தேர்ந்த ஆண்டின் சமீபத்திய பதிவுகள்.",
-              )}
-            </p>
-            <MapView rows={data?.ranked || []} point={point} setPoint={P} />
-            {data?.ranked && (
-              <>
-                <p>
-                  {data.comparable_count} {tr("comparable", "ஒப்பிடக்கூடியவை")} ·{" "}
-                  {data.incomplete_count} {tr("incomplete", "முழுமையற்றவை")}.{" "}
-                  {t
-                    ? "வரம்பு மீறல், மதிப்பாய்வு, சமீபத்திய தேதி, தூரம், நிலையக் குறியீடு என வரிசைப்படுத்தப்பட்டுள்ளது."
-                    : data.order}
-                </p>
-                {[...data.ranked, ...data.unranked].map((r, i) => (
-                  <details key={r.id}>
-                    <summary>
-                      {r.missing.length
-                        ? tr("Unranked", "தரவரிசை இல்லை")
-                        : i + 1}
-                      　{r.name} · {r.distance_km} km · {r.collected_at} ·{" "}
-                      {tr("Outside", "வரம்பு மீறல்")}{" "}
-                      {r.outside.map(status).join(", ") || "—"}
-                    </summary>
-                    {Object.entries(r.measurements).map(([k, v]: any) => (
-                      <p key={k}>
-                        {status(k)} {v.value ?? tr("Unknown", "தெரியவில்லை")}{" "}
-                        {status(v.unit || "")} · {status(v.status)}
+            <LocationBar tr={tr} location={gps} />
+            {gps.origin ? (
+              <Nearby
+                origin={gps.origin}
+                {...common}
+                radius={Number(query.get("radius_km") || 25)}
+                year={query.get("year") || "2023"}
+              />
+            ) : (
+              !gps.searching && (
+                <>
+                  {" "}
+                  <p>
+                    {tr(
+                      "Click the map to change the search centre. Latest visits within the selected year.",
+                      "தேடல் மையத்தை மாற்ற வரைபடத்தைத் தொடவும். தேர்ந்த ஆண்டின் சமீபத்திய பதிவுகள்.",
+                    )}
+                  </p>
+                  <MapView
+                    rows={data?.ranked || []}
+                    point={point}
+                    setPoint={P}
+                  />
+                  {data?.ranked && (
+                    <>
+                      <p>
+                        {data.comparable_count}{" "}
+                        {tr("comparable", "ஒப்பிடக்கூடியவை")} ·{" "}
+                        {data.incomplete_count}{" "}
+                        {tr("incomplete", "முழுமையற்றவை")}.{" "}
+                        {t
+                          ? "வரம்பு மீறல், மதிப்பாய்வு, சமீபத்திய தேதி, தூரம், நிலையக் குறியீடு என வரிசைப்படுத்தப்பட்டுள்ளது."
+                          : data.order}
                       </p>
-                    ))}
-                  </details>
-                ))}
-              </>
-            )}
+                      {[...data.ranked, ...data.unranked].map((r, i) => (
+                        <details key={r.id}>
+                          <summary>
+                            {r.missing.length
+                              ? tr("Unranked", "தரவரிசை இல்லை")
+                              : i + 1}
+                            　{r.name} · {r.distance_km} km · {r.collected_at} ·{" "}
+                            {tr("Outside", "வரம்பு மீறல்")}{" "}
+                            {r.outside.map(status).join(", ") || "—"}
+                          </summary>
+                          {Object.entries(r.measurements).map(([k, v]: any) => (
+                            <p key={k}>
+                              {status(k)}{" "}
+                              {v.value ?? tr("Unknown", "தெரியவில்லை")}{" "}
+                              {status(v.unit || "")} · {status(v.status)}
+                            </p>
+                          ))}
+                        </details>
+                      ))}
+                    </>
+                  )}
+                </>
+              )
+            )}{" "}
           </>
         )}
         {idx === 1 && <Monitoring mode="map" {...common} />}
