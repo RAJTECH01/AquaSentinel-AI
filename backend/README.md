@@ -94,3 +94,5 @@ Run python admin.py once to provision a random private key in ignored data/admin
 - District denominators count assessed parameter readings, excluding EC, missing, conflicting and invalid measurements. Monthly arithmetic means use valid observations, with the count shown for each month. Changing sample coverage affects comparisons.
 - GET /api/state/alerts accepts the same filters plus category (exceedance or review), pending, offset and limit (1–100). A flag represents one historical parameter measurement. Admin POST /api/admin/state-alerts/{sample}/{parameter}/ack persists acknowledgement under a separate statewide snapshot and rule version. Pilot flags remain separate.
 - The map heat layer uses one equally weighted point for each station whose latest matching sample is outside limits. Density depends on zoom and sampling coverage. It does not estimate concentrations between stations. No live sensors, predictive alerts or water safety certification are implied.
+
+[Model versions, independent checks and feature explanations](VALIDATION.md)

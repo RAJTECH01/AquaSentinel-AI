@@ -1,3 +1,4 @@
+import { Reasons, Evaluation } from "./Explain";
 import { PredictionHistory, usePredictionHistory } from "./PredictionHistory";
 import React, { useEffect, useState } from "react";
 
@@ -5,6 +6,7 @@ type Props = { t: boolean; call: (path: string, body?: any) => Promise<any> };
 
 export function Prediction({ t, call }: Props) {
   const history = usePredictionHistory();
+  const [model, choose] = useState<"v3" | "v4">("v3");
   const [stations, setStations] = useState<any[]>([]);
   const [selected, select] = useState("");
   const [result, show] = useState<any>();
@@ -17,7 +19,28 @@ export function Prediction({ t, call }: Props) {
   }, []);
   return (
     <>
-      {" "}
+      <div className="switches">
+        {(["v3", "v4"] as const).map((key) => (
+          <button
+            key={key}
+            disabled={busy}
+            aria-pressed={model === key}
+            onClick={() => {
+              choose(key);
+              show(null);
+              fail(false);
+            }}
+          >
+            {key === "v3"
+              ? t
+                ? "V3 · அதிக கண்டறிதல்"
+                : "V3 · Higher recall"
+              : t
+                ? "V4 · குறைவான தவறான எச்சரிக்கைகள்"
+                : "V4 · Fewer false alarms"}
+          </button>
+        ))}
+      </div>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -25,7 +48,10 @@ export function Prediction({ t, call }: Props) {
           fail(false);
           wait(true);
           try {
-            const prediction = await call("predictions", { station: selected });
+            const prediction = await call("predictions", {
+              station: selected,
+              model,
+            });
             show(prediction);
             history.append(prediction);
           } catch {
@@ -98,6 +124,14 @@ export function Prediction({ t, call }: Props) {
             : "Historical research only (2020–23). Assumed units. The score is uncalibrated. It cannot establish current drinking water safety."}
         </small>
       </form>
+      {result?.explanation && (
+        <Reasons
+          key={result.station + result.version}
+          info={result.explanation}
+          t={t}
+        />
+      )}
+      <Evaluation t={t} model={model} call={call} />
       <PredictionHistory history={history} busy={busy} t={t} />
     </>
   );

@@ -85,6 +85,10 @@ const local = base.includes("127.0.0.1");
         .getByText(/nitrate-v3/)
         .waitFor();
       await check();
+      await page.locator(".reasons .effect").first().waitFor();
+      await page.locator(".importance .effect").first().waitFor();
+      await page.getByText("V4 · Fewer false alarms").click();
+      await page.getByText("Feature importance · V4").waitFor();
       const next = await select
         .locator("option")
         .evaluateAll(
@@ -93,6 +97,11 @@ const local = base.includes("127.0.0.1");
         );
       await select.selectOption(next);
       await button("Run research prediction").click();
+      await page
+        .locator("form")
+        .getByText(/nitrate-v4/)
+        .waitFor();
+      await page.locator(".reasons .effect").first().waitFor();
       await page.locator(".runHistory details").nth(1).waitFor();
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.locator(".runHistory details").nth(1).waitFor();
@@ -105,7 +114,17 @@ const local = base.includes("127.0.0.1");
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.getByText(/Run a prediction above/).waitFor();
       await check();
-      console.log(width, "prediction history passed");
+      await page.evaluate(() => {
+        localStorage.lang = "ta";
+      });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.getByText("காரணிகளின் முக்கியத்துவம் · V3").waitFor();
+      await page.getByText("பிந்தைய ஆண்டு மதிப்பீடு").waitFor();
+      await check();
+      console.log(
+        width,
+        "prediction history, explanations and validation passed",
+      );
       await ctx.close();
     }
   } finally {

@@ -1,5 +1,7 @@
 """Portable inference from a reviewed numeric tree export. Never load user models."""
 import json
+from typing import Literal
+from explain import extended, explain, branch
 import math
 import statistics
 from functools import lru_cache
@@ -36,23 +38,30 @@ def score(model, vector):
     for tree in model["trees"]:
         node = tree[0]
         while len(node)>1:
-            key, threshold, missing_left, left, right = node
-            v = vector[key]
-            go_left = missing_left if v is None else v <= threshold
-            node = tree[left if go_left else right]
+            node = tree[branch(node,vector)]
         total += node[0]
     return 1/(1+math.exp(-total))
 
 
 @lru_cache
-def artifact():
-    if not ARTIFACT.exists():
+def artifact(version="v3"):
+    path = ARTIFACT if version=="v3" else ARTIFACT.with_name("nitrate-v4.json")
+    if not path.exists():
         raise HTTPException(503, "Research model unavailable")
-    return json.loads(ARTIFACT.read_text())
+    data = json.loads(path.read_text())
+    if version=="v3":
+        data["means"] = json.loads(path.with_name("means-v3.json").read_text())
+    return data
+
+
+@router.get("/api/ml/validation")
+def validation():
+    return json.loads(ARTIFACT.with_name("evaluation-v4.json").read_text())
 
 
 class Station(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    model: Literal["v3","v4"] = "v3"
     station: str = Field(min_length=1,max_length=100,pattern=r"\S")
 
 
@@ -63,10 +72,13 @@ def predict(body: Station):
         raise HTTPException(404, "Unknown station")
     if rows[-1]["NO3"] is None:
         raise HTTPException(422, "Latest nitrate missing or conflicting")
-    model = artifact()
-    value = score(model, features(rows))
+    model = artifact(body.model)
+    vector = features(rows)
+    if body.model=="v4":
+        vector = extended(vector,rows)
+    value = score(model,vector)
     return dict(station=rows[-1]["station"], as_of=rows[-1]["date"], measured_no3=rows[-1]["NO3"],
-                version=model["version"], score=value, cutoff=model["cutoff"],
+                explanation=explain(model,vector),version=model["version"], score=value, cutoff=model["cutoff"],
                 predicted_exceedance=value>=model["cutoff"], research_only=True,
                 target="Next sampled visit NO3 > 45 mg/L (assumed units)",
                 warning="Historical experiment, uncalibrated score. No current water or safety assessment.")

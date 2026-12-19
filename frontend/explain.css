@@ -1,0 +1,71 @@
+.reasons,
+.evaluation {
+  font-variant-numeric: tabular-nums;
+}
+.evaluation table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  table-layout: fixed;
+}
+.evaluation th,
+.evaluation td {
+  padding: 8px 2px;
+  text-align: right;
+  border-bottom: 1px solid #00aebc40;
+  overflow-wrap: anywhere;
+}
+.evaluation th:first-child {
+  text-align: left;
+  width: 34%;
+  font-weight: 500;
+}
+.evaluation .chosen {
+  background: #00c9de21;
+  font-weight: 700;
+}
+.effect {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px;
+  margin: 14px 0;
+  font-size: 14px;
+  align-items: baseline;
+}
+.effect progress {
+  margin: 0;
+}
+.axis {
+  position: relative;
+  width: 100%;
+  background: #7391a326;
+  border-radius: 6px;
+  height: 9px;
+}
+.axis:before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  height: 15px;
+  top: -3px;
+  border-left: 1px solid currentColor;
+}
+.axis span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: #00adbd;
+  border-radius: 3px;
+}
+@media (max-width: 480px) {
+  .evaluation table {
+    font-size: 12px;
+  }
+  .evaluation th:first-child {
+    width: 30%;
+  }
+  .evaluation td {
+    padding: 8px 0;
+  }
+}
