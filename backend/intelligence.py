@@ -1,5 +1,8 @@
 """Statewide historical monitoring. Stream the immutable index, keep pilot IDs separate."""
 from collections import Counter, defaultdict
+from functools import lru_cache
+from threading import Lock
+from fastapi.responses import JSONResponse, Response
 from contextlib import closing
 from typing import Literal
 
@@ -80,9 +83,16 @@ def district_names():
         return [r[0] for r in db.execute("SELECT DISTINCT district FROM samples ORDER BY district")]
 
 
+@lru_cache(maxsize=8)
+def encoded_insights(path, revision, options, points):
+    # Bound the cache by storing encoded bytes, not several thousand Python objects.
+    return JSONResponse(aggregate(readings(dict(options)),points)).body
+
+
 @router.get("/state/insights")
 def insights(f=Depends(filters),points:bool=False):
-    return aggregate(readings(f),points)
+    data = encoded_insights(STATE,STATE.stat().st_mtime_ns,tuple(f.items()),points)
+    return Response(data,media_type="application/json")
 
 
 def acknowledgements(key=None):
@@ -100,24 +110,42 @@ def acknowledgements(key=None):
             "SELECT sample,parameter,stamp FROM state_ack WHERE version=?",(RULE,))}
 
 
+index_lock = Lock()
+
+
+@lru_cache(maxsize=1)
+def ordered_flags(path, revision):
+    flags = [(r,CATEGORIES[status]) for r,status in readings({}) if status in CATEGORIES]
+    flags.sort(key=lambda pair:(pair[1],-int(pair[0]["collected_at"].replace("-","")),
+                                pair[0]["id"],pair[0]["parameter"]))
+    return flags
+
+
 @router.get("/state/alerts")
 def alerts(f=Depends(filters),category:Literal["exceedance","review"]|None=None,
            pending:bool=False,offset:int=Query(0,ge=0),limit:int=Query(40,ge=1,le=100)):
     ack = acknowledgements()
     counts = Counter(exceedance=0,review=0)
-    matches = []
-    for r,status in readings(f):
-        kind = CATEGORIES.get(status)
-        if not kind:
+    # Only immutable measured flags are cached. Fetch acknowledgements on every request.
+    with index_lock:
+        flags=ordered_flags(STATE,STATE.stat().st_mtime_ns)
+    unacked, done = [], []
+    for r,kind in flags:
+        if f["year"] and r["collected_at"][:4]!=str(f["year"]):
             continue
-        stamp = ack.get((r["id"],r["parameter"]))
-        if pending and stamp:
+        if f["district"] is not None and r["district"].lower()!=f["district"].lower():
+            continue
+        if f["station"] is not None and r["source_id"].lower()!=f["station"].lower():
+            continue
+        if f["parameter"] and r["parameter"]!=f["parameter"]:
+            continue
+        stamp=ack.get((r["id"],r["parameter"]))
+        if stamp and pending:
             continue
         counts[kind]+=1
         if not category or category==kind:
-            matches.append((r,kind,stamp))
-    matches.sort(key=lambda a:(a[2] is not None,a[1],-int(a[0]["collected_at"].replace("-","")),
-                               a[0]["id"],a[0]["parameter"]))
+            (done if stamp else unacked).append((r,kind,stamp))
+    matches=unacked+done
     return dict(total=len(matches),counts=counts,standard=VERSION,
                 items=[dict(**dict(r),category=k,acknowledged_at=stamp)
                        for r,k,stamp in matches[offset:offset+limit]])

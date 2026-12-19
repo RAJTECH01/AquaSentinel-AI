@@ -100,7 +100,9 @@ async function call(path: string, body?: any, file = false) {
   const res = await fetch(api + "/api/" + path, {
     method: body ? "POST" : "GET",
     headers: {
-      ...(token ? { Authorization: "Bearer " + token } : {}),
+      ...(token && /^(admin|reports)\//.test(path)
+        ? { Authorization: "Bearer " + token }
+        : {}),
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
     body: JSON.stringify(body),
@@ -109,6 +111,8 @@ async function call(path: string, body?: any, file = false) {
     token = "";
     throw Error("Please sign in again");
   }
+  if (res.status === 429)
+    throw Error("Too many attempts. Try again in one minute.");
   if (!res.ok) throw Error("Request failed · " + res.status);
   return file ? res.blob() : res.json();
 }
@@ -353,11 +357,13 @@ function App() {
         {err && (
           <p role="alert">
             {t
-              ? err.includes("அளவீட்டை")
-                ? err
-                : err.includes("sign")
-                  ? "மீண்டும் உள்நுழையவும்"
-                  : "தரவைப் பெற முடியவில்லை. இணைப்பையும் உள்ளீட்டையும் சரிபார்க்கவும்."
+              ? err.includes("Too many attempts")
+                ? "ஒரு நிமிடம் கழித்து மீண்டும் முயலவும்."
+                : err.includes("அளவீட்டை")
+                  ? err
+                  : err.includes("sign")
+                    ? "மீண்டும் உள்நுழையவும்"
+                    : "தரவைப் பெற முடியவில்லை. இணைப்பையும் உள்ளீட்டையும் சரிபார்க்கவும்."
               : err}{" "}
             {path && (
               <button onClick={() => N(n + 1)}>

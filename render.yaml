@@ -4,7 +4,7 @@ services:
     runtime: static
     repo: https://github.com/RAJTECH01/AquaSentinel-AI
     branch: main
-    autoDeployTrigger: commit
+    autoDeployTrigger: checksPass
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
@@ -13,7 +13,7 @@ services:
     runtime: python
     repo: https://github.com/RAJTECH01/AquaSentinel-AI
     branch: main
-    autoDeployTrigger: commit
+    autoDeployTrigger: checksPass
     rootDir: backend
     region: singapore
     plan: free

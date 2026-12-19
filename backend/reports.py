@@ -1,3 +1,6 @@
+from contextlib import closing
+from functools import lru_cache
+from storage import connect
 import csv
 import io
 from collections import Counter, defaultdict
@@ -33,30 +36,43 @@ def records(f):
         if f[key] is not None:
             clauses.append(col+"=? COLLATE NOCASE")
             args.append(str(f[key]))
-    rows = get_rows("""SELECT s.source_id,s.district,s.collected_at,s.id,s.raw_rows,
+    sql = ("""SELECT s.source_id,s.district,s.collected_at,s.id,s.raw_rows,
         m.parameter,m.value,m.unit,m.unit_status,m.qualifier
         FROM samples s JOIN measurements m ON s.id=m.sample_id WHERE """
-        + (" AND ".join(clauses) or "1")+" ORDER BY s.source_id,s.collected_at,m.parameter",args,STATE)
-    for r in rows:
-        r["status"] = classify(r["parameter"],r["value"],r["unit"]) if r["qualifier"]=="recorded" else r["qualifier"]
-    return rows
+        + (" AND ".join(clauses) or "1")+" ORDER BY s.source_id,s.collected_at,m.parameter")
+    with closing(connect(STATE)) as db:
+        for record in db.execute(sql,args):
+            r = dict(record)
+            r["status"] = classify(r["parameter"],r["value"],r["unit"]) if r["qualifier"]=="recorded" else r["qualifier"]
+            yield r
 
 
 def summary(rows,f):
     counts, annual = defaultdict(Counter),defaultdict(Counter)
+    sites, samples, status = set(),set(),Counter()
+    slots = recorded = 0
     for r in rows:
+        sites.add(r["source_id"])
+        samples.add(r["id"])
+        status[r["status"]] += 1
+        slots += 1
+        recorded += r["qualifier"]=="recorded"
         counts[r["parameter"]][r["status"]] += 1
         annual[r["collected_at"][:4]][r["status"]] += 1
-    return dict(filters=f,stations=len({r["source_id"] for r in rows}),
-                samples=len({r["id"] for r in rows}),slots=len(rows),
-                recorded=sum(r["qualifier"]=="recorded" for r in rows),
-                status=Counter(r["status"] for r in rows),parameters=dict(counts),
+    return dict(filters=f,stations=len(sites),samples=len(samples),slots=slots,
+                recorded=recorded,status=status,parameters=dict(counts),
                 annual=dict(annual),standard=VERSION,sha256=SHA,warning=NOTICE)
+
+
+@lru_cache(maxsize=64)
+def cached_dashboard(path, revision, options):
+    f = dict(options)
+    return summary(records(f),f)
 
 
 @router.get("/dashboard")
 def dashboard(f=Depends(filters)):
-    return summary(records(f),f)
+    return cached_dashboard(STATE,STATE.stat().st_mtime_ns,tuple(f.items()))
 
 
 @router.get("/state/sources")

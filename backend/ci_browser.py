@@ -1,0 +1,63 @@
+"""Run browser regression tests against an isolated, synthetic, loopback-only API."""
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import tempfile
+import threading
+import time
+
+import uvicorn
+from fastapi.staticfiles import StaticFiles
+
+import intelligence
+import prediction
+import reports
+from main import app
+from multi import UNITS
+
+
+def fixture(db):
+    db.executescript("""
+        CREATE TABLE sources(id TEXT PRIMARY KEY,name TEXT,district TEXT);
+        CREATE TABLE samples(id INTEGER PRIMARY KEY,source_id TEXT,collected_at TEXT,district TEXT,
+                             latitude REAL,longitude REAL,raw_rows TEXT);
+        CREATE TABLE measurements(sample_id INTEGER,parameter TEXT,value REAL,unit TEXT,
+                                  qualifier TEXT,unit_status TEXT);
+    """)
+    for i in (1,2):
+        station=f"TNGWOB1000{i}"
+        db.execute("INSERT INTO sources VALUES(?,?,?)",(station,f"Fixture {i}","Chennai"))
+        db.execute("INSERT INTO samples VALUES(?,?,?,?,?,?,?)",
+                   (i,station,"2023-07-05","Chennai",13.004721,80.202221+(i-1)*.01,str(i)))
+        for key,value in dict(EC=200,pH=7,TDS=90,NO3=30*i,chloride=50,fluoride=1).items():
+            db.execute("INSERT INTO measurements VALUES(?,?,?,?,?,?)",
+                       (i,key,value,UNITS[key],"recorded","assumed"))
+
+
+if __name__=="__main__":
+    frontend=Path(__file__).resolve().parent.parent/"frontend"
+    with tempfile.TemporaryDirectory() as tmp:
+        path=Path(tmp)/"state.sqlite3"
+        db=sqlite3.connect(path)
+        with db:
+            fixture(db)
+        db.close()
+        prediction.STATE=intelligence.STATE=reports.STATE=path
+        app.mount("/",StaticFiles(directory=frontend/"dist",html=True))
+        port=int(os.getenv("CI_PORT","5196"))
+        server=uvicorn.Server(uvicorn.Config(app,host="127.0.0.1",port=port,lifespan="off"))
+        thread=threading.Thread(target=server.run,daemon=True)
+        thread.start()
+        try:
+            for _ in range(100):
+                if server.started:
+                    break
+                time.sleep(.05)
+            if not server.started:
+                raise RuntimeError("Test server did not start")
+            subprocess.run(["node","nearby-history.cjs",f"http://127.0.0.1:{port}"],
+                           check=True,cwd=frontend,timeout=180)
+        finally:
+            server.should_exit=True
+            thread.join(timeout=5)

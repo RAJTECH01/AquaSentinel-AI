@@ -4,10 +4,11 @@ import hashlib
 import os
 import time
 from threading import Lock
+from collections import OrderedDict
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, SecretStr
+from pydantic import BaseModel, SecretStr, Field
 from measured_alerts import ack
 from storage import DATA
 
@@ -16,10 +17,14 @@ KEY = DATA/"admin.key"
 bearer = HTTPBearer(auto_error=False)
 sessions = {}
 lock = Lock()
+# Bounded per-process counters. Only use the server-provided client address.
+failures = OrderedDict()
+WINDOW = 60
+MAX_FAILURES = 8
 
 
 class Login(BaseModel):
-    key: SecretStr
+    key: SecretStr = Field(min_length=1,max_length=512)
 
 
 def require_admin(auth: HTTPAuthorizationCredentials | None = Depends(bearer)):
@@ -32,15 +37,28 @@ def require_admin(auth: HTTPAuthorizationCredentials | None = Depends(bearer)):
 
 
 @router.post("/login")
-def login(body: Login, response: Response):
+def login(body: Login, response: Response, request: Request = None):
     digest = os.getenv("AQUA_ADMIN_SHA256")
     if not digest and not KEY.is_file():
         raise HTTPException(503,"Admin login is not configured")
     if not digest:
         digest = hashlib.sha256(KEY.read_bytes().strip()).hexdigest()
     submitted = hashlib.sha256(body.key.get_secret_value().encode()).hexdigest()
-    if not secrets.compare_digest(submitted, digest):
-        raise HTTPException(401,"Invalid key")
+    address = request.client.host if request and request.client else "local"
+    with lock:
+        now = time.monotonic()
+        count, until = failures.get(address,(0,now+WINDOW))
+        if now >= until:
+            count, until = 0, now+WINDOW
+        if count >= MAX_FAILURES:
+            raise HTTPException(429,"Wait before retrying",headers={"Retry-After":str(int(until-now)+1)})
+        if not secrets.compare_digest(submitted, digest):
+            failures[address]=(count+1,until)
+            failures.move_to_end(address)
+            if len(failures)>2048:
+                failures.popitem(last=False)
+            raise HTTPException(401,"Invalid key")
+        failures.pop(address,None)
     token = secrets.token_urlsafe(32)
     with lock:
         for old in list(sessions):

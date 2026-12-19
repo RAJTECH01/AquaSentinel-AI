@@ -56,6 +56,8 @@ def build(raw, path=STATE):
         CREATE TABLE measurements(sample_id INTEGER REFERENCES samples(id),parameter TEXT,
          value REAL,unit TEXT,unit_status TEXT,qualifier TEXT,PRIMARY KEY(sample_id,parameter));
         """)
+        db.execute("CREATE INDEX samples_district ON samples(district COLLATE NOCASE)")
+        db.execute("CREATE INDEX samples_station ON samples(source_id COLLATE NOCASE)")
         db.executemany("INSERT INTO sources VALUES(?,?,?)",sources.values())
         db.executemany("INSERT INTO samples VALUES(?,?,?,?,?,?,?)",samples)
         db.executemany("INSERT INTO measurements VALUES(?,?,?,?,?,?)",values)

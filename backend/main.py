@@ -4,7 +4,11 @@ from contextlib import asynccontextmanager, suppress
 from notifications import router as notification_router, worker, enabled, wake
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 
 from feasibility import assess
@@ -26,7 +30,16 @@ async def lifespan(app):
 
 
 app = FastAPI(title="AquaSentinel historical monitoring", lifespan=lifespan)
+app.add_middleware(GZipMiddleware,minimum_size=1500,compresslevel=4)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173","https://aquasentinel-rajtech01.onrender.com"],allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"])
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    if request.url.path.startswith("/api/admin/"):
+        # Never echo invalid credentials or private upload metadata in error details.
+        return JSONResponse({"detail":"Invalid admin request"},status_code=422)
+    return await request_validation_exception_handler(request,exc)
 
 
 @app.get("/api/readings")
@@ -131,7 +144,19 @@ app.include_router(notification_router)
 
 @app.middleware("http")
 async def notify_after_commit(request,call_next):
-    response = await call_next(request)
+    path = request.url.path
+    private = path.startswith(("/api/admin/", "/api/reports/"))
+    size = request.headers.get("content-length","")
+    if request.method=="POST" and path!="/api/admin/datasets" and size and (
+            not size.isdecimal() or len(size)>10 or int(size)>32768):
+        response = JSONResponse({"detail":"Request too large"},status_code=413)
+    else:
+        response = await call_next(request)
+    response.headers["X-Content-Type-Options"]="nosniff"
+    response.headers["X-Frame-Options"]="DENY"
+    response.headers["Referrer-Policy"]="no-referrer"
+    if private or request.method=="POST" or response.status_code>=400:
+        response.headers["Cache-Control"]="no-store"
     if (request.method=="POST" and response.status_code==200 and
             request.url.path.startswith("/api/admin/datasets") and
             request.query_params.get("preview","").lower() not in ("true","1")):

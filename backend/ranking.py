@@ -5,14 +5,16 @@ from multi import get_rows, DB
 
 
 def compare(lat, lon, year, radius_km, limit, path=DB):
+    # A conservative latitude band prunes remote sites before joining measurements.
+    band=radius_km/110
     rows = get_rows("""WITH latest AS (
         SELECT s.*, ROW_NUMBER() OVER(PARTITION BY source_id ORDER BY collected_at DESC,id DESC) AS pos
         FROM samples s WHERE collected_at BETWEEN ? AND ?)
         SELECT l.id,l.source_id,l.collected_at,l.latitude,l.longitude,s.name,s.district,
                m.parameter,m.value,m.unit,m.unit_status
         FROM latest l JOIN sources s ON s.id=l.source_id
-        LEFT JOIN measurements m ON m.sample_id=l.id WHERE pos=1""",
-        (f"{year}-01-01",f"{year}-12-31"),path)
+        LEFT JOIN measurements m ON m.sample_id=l.id WHERE pos=1 AND l.latitude BETWEEN ? AND ?""",
+        (f"{year}-01-01",f"{year}-12-31",lat-band,lat+band),path)
     grouped = {}
     for r in rows:
         grouped.setdefault(r["id"],[]).append(r)
