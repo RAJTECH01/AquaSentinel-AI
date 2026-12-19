@@ -1,5 +1,7 @@
 import json
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
+from notifications import router as notification_router, worker, enabled, wake
 from typing import Literal
 
 from fastapi import FastAPI
@@ -13,7 +15,14 @@ from storage import DATA, queue, seed, snapshot
 @asynccontextmanager
 async def lifespan(app):
     seed(json.loads((DATA / "pilot.json").read_text(encoding="utf8")))
-    yield
+    task = asyncio.create_task(worker()) if enabled() else None
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
 
 
 app = FastAPI(title="AquaSentinel historical monitoring", lifespan=lifespan)
@@ -115,6 +124,20 @@ from reports import router as report_router
 
 from datasets import router as dataset_router
 from prediction import router as prediction_router
+from review import router as review_router
+app.include_router(review_router)
+app.include_router(notification_router)
+
+
+@app.middleware("http")
+async def notify_after_commit(request,call_next):
+    response = await call_next(request)
+    if (request.method=="POST" and response.status_code==200 and
+            request.url.path.startswith("/api/admin/datasets") and
+            request.query_params.get("preview","").lower() not in ("true","1")):
+        wake.set()
+    return response
+
 app.include_router(dataset_router)
 app.include_router(prediction_router)
 app.include_router(admin_router)

@@ -1,3 +1,4 @@
+import { Review, MailStatus } from "./Review";
 import { Reasons, Evaluation } from "./Explain";
 import { PredictionHistory, usePredictionHistory } from "./PredictionHistory";
 import React, { useEffect, useState } from "react";
@@ -230,8 +231,8 @@ export function Datasets({
       <h3>{t ? "நிர்வாகத் தரவுகள்" : "Admin datasets"}</h3>
       <p>
         {t
-          ? "தனி சேமிப்பு. பொது வரைபடம் அல்லது பயிற்சித் தரவு மாறாது. வெற்று அளவுகள் தெரியாதவையாக இருக்கும்."
-          : "Private imports stay separate from public charts and training. Leave unknown measurements blank."}
+          ? "புதிய பதிவுகள் மதிப்பாய்வுக்காகக் காத்திருக்கும். ஒப்புதல் அளித்தால் சுருக்கம் மட்டும் வெளியிடப்படும்."
+          : "Uploads start pending. Only approved summaries appear on the dashboard. Leave unknown measurements blank."}
       </p>
       <p>
         UTF-8 · 2 MiB · ≤ 5,000 · YYYY-MM-DD · EC µS/cm · pH · TDS, NO₃, Cl, F
@@ -277,6 +278,7 @@ export function Datasets({
       </form>
       <p role="status">{message}</p>
       {problem && <p role="alert">{problem}</p>}
+      <MailStatus t={t} call={call} />
       {history.map((r) => (
         <div className="row" key={r.id}>
           {r.filename} · {r.created_at.slice(0, 10)} · {r.row_count}{" "}
@@ -301,6 +303,7 @@ export function Datasets({
           >
             JSON ↓
           </button>
+          <Review key={r.status} r={r} t={t} call={call} refresh={refresh} />
         </div>
       ))}
     </div>

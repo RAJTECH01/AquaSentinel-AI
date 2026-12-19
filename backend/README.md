@@ -96,3 +96,5 @@ Run python admin.py once to provision a random private key in ignored data/admin
 - The map heat layer uses one equally weighted point for each station whose latest matching sample is outside limits. Density depends on zoom and sampling coverage. It does not estimate concentrations between stations. No live sensors, predictive alerts or water safety certification are implied.
 
 [Model versions, independent checks and feature explanations](VALIDATION.md)
+
+[Admin approval, notification delivery and recovery](OPERATIONS.md)

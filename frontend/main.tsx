@@ -1,3 +1,4 @@
+import { Published } from "./Review";
 import { Nearby, LocationBar, useLocation } from "./Nearby";
 import { Analytics, Monitoring } from "./Monitoring";
 import { Datasets, Prediction } from "./PhaseSix";
@@ -156,7 +157,8 @@ function App() {
     labels = t ? ta : en,
     idx = tabs.indexOf(page),
     map = idx === 5,
-    dash = [0, 7, 8].includes(idx),
+    uploaded = idx === 0 && id === "uploads",
+    dash = [0, 7, 8].includes(idx) && !uploaded,
     query = new URLSearchParams(filter);
   const path = dash
     ? "dashboard?" + filter
@@ -367,6 +369,23 @@ function App() {
         {path && !data && !err && (
           <p>{tr("Loading monitoring data…", "தரவு ஏற்றப்படுகிறது…")}</p>
         )}
+        {idx === 0 && (
+          <div className="switches">
+            <button
+              aria-pressed={!uploaded}
+              onClick={() => (location.hash = "/dashboard")}
+            >
+              {tr("Statewide", "மாநிலத் தரவு")}
+            </button>
+            <button
+              aria-pressed={uploaded}
+              onClick={() => (location.hash = "/dashboard/uploads")}
+            >
+              {tr("Approved uploads", "ஒப்புதல் பெற்ற தரவுகள்")}
+            </button>
+          </div>
+        )}
+        {uploaded && <Published t={t} call={call} />}
         {dash && (
           <>
             <div className="filters">
