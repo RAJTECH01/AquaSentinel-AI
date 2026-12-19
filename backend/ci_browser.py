@@ -1,5 +1,4 @@
 """Run browser regression tests against an isolated, synthetic, loopback-only API."""
-import os
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -13,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 import intelligence
 import prediction
 import reports
+import precompute
 from main import app
 from multi import UNITS
 
@@ -44,8 +44,10 @@ if __name__=="__main__":
             fixture(db)
         db.close()
         prediction.STATE=intelligence.STATE=reports.STATE=path
+        precompute.STATE=path
+        precompute.prepare()
         app.mount("/",StaticFiles(directory=frontend/"dist",html=True))
-        port=int(os.getenv("CI_PORT","5196"))
+        port=5196
         server=uvicorn.Server(uvicorn.Config(app,host="127.0.0.1",port=port,lifespan="off"))
         thread=threading.Thread(target=server.run,daemon=True)
         thread.start()

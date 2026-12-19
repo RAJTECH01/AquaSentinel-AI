@@ -1,4 +1,9 @@
 import hashlib
+import tempfile
+import sqlite3
+from pathlib import Path
+from ci_browser import fixture
+from precompute import prepare
 import os
 import unittest
 from unittest.mock import patch
@@ -51,6 +56,32 @@ class Protections(unittest.TestCase):
         for code in [200,401]:
             result=self.client.post("/api/admin/logout",headers=header)
             self.assertEqual(result.status_code,code)
+
+    def test_build_cache_preserves_public_views_and_live_ack(self):
+        path=Path(self.enterContext(tempfile.TemporaryDirectory()))/"fixture.db"
+        db=sqlite3.connect(path)
+        with db:
+            fixture(db)
+        db.close()
+        for module in ("reports","intelligence","precompute"):
+            self.enterContext(patch(module+".STATE",path))
+        self.enterContext(patch("intelligence.configured",return_value=False))
+        routes=["dashboard","state/insights","state/insights?points=true","state/alerts"]
+        def read_all():
+            return [self.client.get("/api/"+route).json() for route in routes]
+        before=read_all()
+        prepare()
+        from intelligence import encoded_insights,ordered_flags
+        from reports import cached_dashboard
+        for cache in (encoded_insights,ordered_flags,cached_dashboard):
+            cache.cache_clear()
+        with patch("intelligence.readings",side_effect=AssertionError("unexpected scan")), \
+             patch("reports.records",side_effect=AssertionError("unexpected scan")):
+            self.assertEqual(read_all(),before)
+        with patch.dict(app.dependency_overrides,{admin.require_admin:lambda:"admin"}):
+            res=self.client.post("/api/admin/state-alerts/2/NO3/ack")
+            self.assertEqual(res.json()["updated"],1)
+        self.assertEqual(self.client.get("/api/state/alerts?pending=true").json()["total"],0)
 
     def test_cors_and_headers(self):
         origin="https://aquasentinel-rajtech01.onrender.com"

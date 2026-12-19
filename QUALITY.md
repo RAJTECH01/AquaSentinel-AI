@@ -32,7 +32,8 @@ subsequent identical requests. These are local ASGI measurements including
 serialization. They exclude public network delays, Render startup and Supabase
 latency. The caches hold only immutable historical data keyed by database path,
 file modification time and filters where applicable. Acknowledgements are
-reloaded for every alert request. The map cache is bounded to eight encoded
+reloaded for every alert request. Render builds the unfiltered map, dashboard, analytics and measured flags into the statewide SQLite file. Rebuilding the index drops those views and the API falls back to the underlying data.
+The map cache is bounded to eight encoded
 responses. CSV and PDF data is read row by row. Output files are still buffered.
 
 ## Security coverage and limits

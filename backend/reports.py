@@ -2,6 +2,7 @@ from contextlib import closing
 from functools import lru_cache
 from storage import connect
 import csv
+import json
 import io
 from collections import Counter, defaultdict
 from typing import Literal
@@ -64,9 +65,22 @@ def summary(rows,f):
                 annual=dict(annual),standard=VERSION,sha256=SHA,warning=NOTICE)
 
 
+def precomputed(path, key):
+    with closing(connect(path)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='public_cache'").fetchone():
+            return None
+        row=db.execute("SELECT body FROM public_cache WHERE key=? AND standard=? AND snapshot=?",
+                       (key, VERSION, SHA)).fetchone()
+        return row[0] if row else None
+
+
 @lru_cache(maxsize=64)
 def cached_dashboard(path, revision, options):
     f = dict(options)
+    if all(v is None for v in f.values()):
+        body=precomputed(path,"dashboard")
+        if body is not None:
+            return json.loads(body)
     return summary(records(f),f)
 
 

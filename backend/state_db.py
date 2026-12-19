@@ -46,6 +46,7 @@ def build(raw, path=STATE):
     with closing(connect(path)) as db, db:
         db.executescript("""
         BEGIN IMMEDIATE;
+        DROP TABLE IF EXISTS public_cache;
         DROP TABLE IF EXISTS measurements;
         DROP TABLE IF EXISTS samples;
         DROP TABLE IF EXISTS sources;

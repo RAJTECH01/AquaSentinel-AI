@@ -1,4 +1,5 @@
 """Statewide historical monitoring. Stream the immutable index, keep pilot IDs separate."""
+import json
 from collections import Counter, defaultdict
 from functools import lru_cache
 from threading import Lock
@@ -11,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from admin import require_admin
 from assessment import VERSION, classify
 from cloud import configured, store
-from reports import filters, ready
+from reports import filters, ready, precomputed
 from state_db import STATE, SHA
 from storage import connect
 
@@ -86,6 +87,10 @@ def district_names():
 @lru_cache(maxsize=8)
 def encoded_insights(path, revision, options, points):
     # Bound the cache by storing encoded bytes, not several thousand Python objects.
+    if all(v is None for _,v in options):
+        body=precomputed(path,"map" if points else "analytics")
+        if body is not None:
+            return body
     return JSONResponse(aggregate(readings(dict(options)),points)).body
 
 
@@ -115,6 +120,13 @@ index_lock = Lock()
 
 @lru_cache(maxsize=1)
 def ordered_flags(path, revision):
+    body=precomputed(path,"flags")
+    if body is not None:
+        return json.loads(body)
+    return compute_flags()
+
+
+def compute_flags():
     flags = [(r,CATEGORIES[status]) for r,status in readings({}) if status in CATEGORIES]
     flags.sort(key=lambda pair:(pair[1],-int(pair[0]["collected_at"].replace("-","")),
                                 pair[0]["id"],pair[0]["parameter"]))
