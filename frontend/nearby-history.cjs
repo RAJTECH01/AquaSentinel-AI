@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const base = process.argv[2] || "http://127.0.0.1:5173";
 const local = base.includes("127.0.0.1");
 (async () => {
+  await require("./hero-test.cjs")(base);
   const b = await chromium.launch({ channel: "chrome", headless: true });
   try {
     for (const width of [390, 1440]) {

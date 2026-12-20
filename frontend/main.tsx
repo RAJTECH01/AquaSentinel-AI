@@ -41,7 +41,7 @@ const icons = [
   Info,
   Lock,
 ];
-const Ocean = React.lazy(() => import("./Ocean"));
+import HeroWater from "./HeroWater";
 const api =
   import.meta.env.VITE_API_BASE_URL ||
   "https://aquasentinel-rajtech01-api.onrender.com";
@@ -282,9 +282,7 @@ function App() {
   if (!page)
     return (
       <main>
-        <React.Suspense fallback={null}>
-          <Ocean />
-        </React.Suspense>
+        <HeroWater tamil={t} />
         <header>
           {logo}
           <a href="#/about">{labels[10]}</a>

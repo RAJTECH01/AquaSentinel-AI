@@ -1,12 +1,24 @@
 import React, { useRef, useEffect } from "react";
 import * as T from "three";
-export default function Ocean() {
+export default function Ocean({ playing }: { playing: boolean }) {
+  const setMotion = useRef<((play: boolean) => void) | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;
     let r: T.WebGLRenderer;
     try {
-      r = new T.WebGLRenderer({ alpha: true, antialias: true });
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("webgl2", {
+        alpha: true,
+        antialias: true,
+      });
+      if (!context) return;
+      r = new T.WebGLRenderer({
+        canvas,
+        context,
+        alpha: true,
+        antialias: true,
+      });
     } catch {
       return;
     }
@@ -51,6 +63,7 @@ export default function Ocean() {
     function move(e: PointerEvent) {
       mx = e.clientX / innerWidth - 0.5;
     }
+    let running = false;
     function size() {
       camera.aspect = el.clientWidth / el.clientHeight;
       camera.updateProjectionMatrix();
@@ -59,8 +72,12 @@ export default function Ocean() {
       drop.position.x = camera.aspect > 1 ? camera.aspect * 1.31 : 0;
       drop.scale.setScalar(camera.aspect > 1 ? 1 : 0.67);
     }
+    function resize() {
+      size();
+      if (!r.getContext().isContextLost()) r.render(scene, camera);
+    }
     size();
-    window.addEventListener("resize", size);
+    window.addEventListener("resize", resize);
     window.addEventListener("pointermove", move);
     function draw(ms: number) {
       if (el.getBoundingClientRect().bottom < 0) return;
@@ -83,12 +100,31 @@ export default function Ocean() {
       plane.computeVertexNormals();
       r.render(scene, camera);
     }
-    draw(0);
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-      r.setAnimationLoop(draw);
+    const canvas = r.domElement;
+    function lost() {
+      r.setAnimationLoop(null);
+      el.classList.remove("webglReady");
+    }
+    function restore() {
+      if (r.getContext().isContextLost()) return;
+      draw(0);
+      el.classList.add("webglReady");
+      if (running) r.setAnimationLoop(draw);
+    }
+    canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", restore);
+    restore();
+    setMotion.current = (play) => {
+      running = play;
+      r.setAnimationLoop(play && !r.getContext().isContextLost() ? draw : null);
+    };
     return () => {
       r.setAnimationLoop(null);
-      window.removeEventListener("resize", size);
+      setMotion.current = null;
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", restore);
+      el.classList.remove("webglReady");
+      window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", move);
       g.dispose();
       plane.dispose();
@@ -98,5 +134,8 @@ export default function Ocean() {
       r.domElement.remove();
     };
   }, []);
-  return <div className="ocean" ref={ref} />;
+  useEffect(() => {
+    setMotion.current?.(playing);
+  }, [playing]);
+  return <div className="ocean" aria-hidden="true" ref={ref} />;
 }

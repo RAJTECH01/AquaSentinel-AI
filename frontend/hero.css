@@ -1,0 +1,66 @@
+.ocean.webglReady + .waterIllustration {
+  display: none;
+}
+.waterIllustration {
+  pointer-events: none;
+}
+.tides {
+  position: absolute;
+  width: 100%;
+  height: 35%;
+  bottom: 0;
+  left: 0;
+}
+.drift {
+  animation: tide 14s linear infinite !important;
+  transform-box: view-box;
+}
+.drift:nth-of-type(2) {
+  animation: tide 10s linear infinite reverse !important;
+}
+.drift:nth-of-type(3) {
+  animation: tide 8s linear infinite !important;
+}
+@keyframes tide {
+  to {
+    transform: translateX(-100%);
+  }
+}
+.waterDrop {
+  position: absolute;
+  height: 43%;
+  width: 36%;
+  left: 54%;
+  top: 18%;
+  animation: bob 4s ease-in-out infinite alternate !important;
+}
+@keyframes bob {
+  from {
+    transform: translateY(-3%);
+  }
+  to {
+    transform: translateY(3%);
+  }
+}
+.waterIllustration[data-playing="false"] :is(.drift, .waterDrop) {
+  animation-play-state: paused !important;
+}
+.waveControl {
+  position: absolute;
+  right: clamp(12px, 3vw, 48px);
+  bottom: 20px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 50%;
+  background: #002941dc;
+  color: #eaffff;
+  border: 1px solid #94f9ff99;
+}
+@media (max-width: 850px) {
+  .waterDrop {
+    left: 25%;
+    width: 50%;
+    height: 34%;
+    top: 29%;
+  }
+}
