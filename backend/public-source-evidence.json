@@ -1,0 +1,139 @@
+{
+  "reviewed_on": "2026-12-20",
+  "reports": {
+    "vellore-2019": {
+      "authority": "TWAD District Water Testing Laboratory, Vellore",
+      "document": "Vellore City Municipal Corporation water testing",
+      "issued_on": "2019-09-25",
+      "url": "https://www.tnurbantree.tn.gov.in/vellore/wp-content/uploads/sites/139/2019/11/Water-Testing.pdf",
+      "sha256": "ff5093cc7f906bcefd24a61fc91320ee88f345ae041f739953e1f3280a1caddf"
+    },
+    "kottakuppam-2024": {
+      "authority": "TWAD District Water Testing Laboratory, Tindivanam",
+      "document": "Kottakuppam Municipality water testing",
+      "issued_on": "2024-07-24",
+      "url": "https://www.tnurbantree.tn.gov.in/kottakuppam/wp-content/uploads/sites/179/2024/07/Water-Test-Report-24.07.2024.pdf",
+      "sha256": "8bec206e64ca1c960f04252265072d36e11c97ea340b3d01d7dda8d67ce16f96"
+    }
+  },
+  "sources": [
+    {
+      "id": "vellore-periyar-street-tap",
+      "name": "Periyar Street Tap",
+      "name_ta": "பெரியார் தெருக் குழாய்",
+      "district": "Vellore",
+      "authority": "Vellore City Municipal Corporation",
+      "type": "tap",
+      "label": "Periyar Street Tap",
+      "report": "vellore-2019",
+      "sample_id": "61814",
+      "page": 4,
+      "collected_on": "2019-09-18",
+      "tested_on": null,
+      "values": {
+        "pH": 7.58,
+        "TDS": 1047,
+        "EC": 1496,
+        "NO3": 12,
+        "chloride": 232,
+        "fluoride": 0.4
+      }
+    },
+    {
+      "id": "vellore-old-town-tap",
+      "name": "Old Town Tap",
+      "name_ta": "பழைய நகரக் குழாய்",
+      "district": "Vellore",
+      "authority": "Vellore City Municipal Corporation",
+      "type": "tap",
+      "label": "Old town Tap",
+      "report": "vellore-2019",
+      "sample_id": "61822",
+      "page": 6,
+      "collected_on": "2019-09-18",
+      "tested_on": null,
+      "values": {
+        "pH": 7.83,
+        "TDS": 886,
+        "EC": 1266,
+        "NO3": 7,
+        "chloride": 206,
+        "fluoride": 0.4
+      }
+    },
+    {
+      "id": "kottakuppam-irular-colony-ii",
+      "name": "Chinna Kottakuppam Irular Colony II",
+      "name_ta": "சின்ன கோட்டக்குப்பம் இருளர் குடியிருப்பு II",
+      "district": "Villupuram",
+      "authority": "Kottakuppam Municipality",
+      "type": "borewell",
+      "label": "Chinna kottakuppam Irular Colony- II",
+      "report": "kottakuppam-2024",
+      "sample_id": "697",
+      "page": 12,
+      "collected_on": null,
+      "tested_on": "2024-07-15",
+      "values": {
+        "pH": 6.15,
+        "TDS": 134,
+        "EC": 192,
+        "NO3": 16,
+        "chloride": 90,
+        "fluoride": 0,
+        "fecal_coliform": 0
+      },
+      "review_note": "summary_ph_conflict"
+    },
+    {
+      "id": "kottakuppam-irular-colony-iii",
+      "name": "Chinna Kottakuppam Irular Colony III",
+      "name_ta": "சின்ன கோட்டக்குப்பம் இருளர் குடியிருப்பு III",
+      "district": "Villupuram",
+      "authority": "Kottakuppam Municipality",
+      "type": "borewell",
+      "label": "Chinna kottakuppam Irular Colony- III",
+      "report": "kottakuppam-2024",
+      "sample_id": "698",
+      "page": 13,
+      "collected_on": null,
+      "tested_on": "2024-07-15",
+      "values": {
+        "pH": 6.1,
+        "TDS": 135,
+        "EC": 193,
+        "NO3": 8,
+        "chloride": 144,
+        "fluoride": 0,
+        "fecal_coliform": 0
+      },
+      "review_note": "summary_ph_conflict"
+    }
+  ],
+  "labs": [
+    {
+      "district": "Dharmapuri",
+      "name": "TWAD District Water Testing Laboratory, Dharmapuri",
+      "name_ta": "குடிநீர் வடிகால் வாரிய மாவட்ட நீர் பரிசோதனை ஆய்வகம், தருமபுரி",
+      "address": "TWAD Board IB Campus, Dharmapuri"
+    },
+    {
+      "district": "Krishnagiri",
+      "name": "TWAD District Water Testing Laboratory, Krishnagiri",
+      "name_ta": "குடிநீர் வடிகால் வாரிய மாவட்ட நீர் பரிசோதனை ஆய்வகம், கிருஷ்ணகிரி",
+      "address": "Krishnagiri"
+    },
+    {
+      "district": "Vellore",
+      "name": "TWAD District Water Testing Laboratory, Vellore",
+      "name_ta": "குடிநீர் வடிகால் வாரிய மாவட்ட நீர் பரிசோதனை ஆய்வகம், வேலூர்",
+      "address": "Near Muthu Mandapam, Vellore"
+    },
+    {
+      "district": "Villupuram",
+      "name": "TWAD District Water Testing Laboratory, Tindivanam",
+      "name_ta": "குடிநீர் வடிகால் வாரிய மாவட்ட நீர் பரிசோதனை ஆய்வகம், திண்டிவனம்",
+      "address": "TWAD Board Campus, Tindivanam"
+    }
+  ]
+}

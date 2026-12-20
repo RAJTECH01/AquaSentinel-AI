@@ -1,0 +1,98 @@
+.publicEvidence {
+  display: grid;
+  gap: 1rem;
+}
+
+.evidenceGrid,
+.evidenceFilters,
+.evidenceDetails {
+  display: grid;
+  gap: 0.875rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+.evidenceCard,
+.evidenceIntro,
+.evidenceLabs {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.evidenceCard h3 {
+  margin: 0.6rem 0 0.25rem;
+}
+
+.evidenceFilters label,
+.evidenceLabs li {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.evidenceFilters input,
+.evidenceFilters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.evidenceMeta,
+.evidenceLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1rem;
+  align-items: center;
+}
+
+.evidenceMeta span {
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 0.4rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.evidenceDetails {
+  margin: 0.875rem 0;
+}
+
+.evidenceDetails dt,
+.evidenceFoot {
+  font-size: 0.875rem;
+}
+
+.evidenceDetails dd {
+  font-weight: 600;
+  margin: 0.2rem 0 0;
+}
+
+.evidenceCard details {
+  padding-block: 0.65rem;
+  border-block: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.evidenceCard summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.evidenceNote {
+  border-inline-start: 3px solid #c98b35;
+  padding-inline-start: 0.65rem;
+}
+
+.evidenceLabs ul {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0;
+}
+
+.evidenceCard a,
+.evidenceLinks a,
+.evidenceNav a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.evidenceNav {
+  margin-block-end: 0.75rem;
+}

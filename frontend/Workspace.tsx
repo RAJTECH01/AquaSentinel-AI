@@ -1,3 +1,4 @@
+import { PublicEvidence } from "./PublicEvidence";
 import { QualityDashboard } from "./Quality";
 import { Published } from "./Review";
 import { Nearby, LocationBar, useLocation } from "./Nearby";
@@ -131,6 +132,7 @@ export default function Workspace({
     [limit, B] = useState(30);
   const [, , id] = hash.split("/"),
     map = idx === 5,
+    evidence = idx === 2 && id === "evidence",
     uploaded = idx === 0 && id === "uploads",
     quality = idx === 0 && id === "quality",
     dash = [0, 7, 8].includes(idx) && !uploaded && !quality,
@@ -144,7 +146,7 @@ export default function Workspace({
         point[1] +
         "&limit=100&" +
         filter
-      : idx === 2
+      : idx === 2 && !evidence
         ? "state/sources"
         : idx === 6 && pilot
           ? "alerts/measured"
@@ -427,6 +429,22 @@ export default function Workspace({
               ))}
           </>
         )}
+        {(idx === 1 || idx === 2 || map) && (
+          <div className="evidenceNav">
+            <a href={evidence ? "#/sources" : "#/sources/evidence"}>
+              {evidence
+                ? tr(
+                    "Back to monitoring stations",
+                    "கண்காணிப்பு நிலையங்களுக்குத் திரும்பு",
+                  )
+                : tr(
+                    "Public source evidence and labs",
+                    "பொது நீர் ஆதாரச் சான்றுகள் மற்றும் ஆய்வகங்கள்",
+                  )}
+            </a>
+          </div>
+        )}
+        {evidence && <PublicEvidence t={t} call={call} />}
         {map && (
           <>
             {yr}
@@ -524,10 +542,10 @@ export default function Workspace({
             {!pilot && <Monitoring mode="alerts" {...common} />}
           </>
         )}
-        {idx === 2 && id && list.length > 0 && (
+        {idx === 2 && !evidence && id && list.length > 0 && (
           <Analytics filter={"station=" + id} {...common} />
         )}
-        {(idx === 2 || (idx === 6 && pilot)) && (
+        {((idx === 2 && !evidence) || (idx === 6 && pilot)) && (
           <>
             <input
               placeholder={tr("Search", "தேடுக")}

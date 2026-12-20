@@ -50,17 +50,21 @@ Run backup.sql as the owner. The named pg_cron job runs daily at 20:30 UTC
 (02:00 India time the next day) and keeps the most recent seven successful
 daily snapshots. It stores one immutable archive copy with daily comparisons
 and checksummed daily copies of uploads, observations, decisions, notification
-events and acknowledgements. It excludes secrets, ephemeral sessions, browser
+events and acknowledgements. Snapshot format 2 also includes drift reports and
+links to the corresponding email events. The scheduled capture and past daily
+snapshots retain the same job and retention. It excludes secrets, ephemeral sessions, browser
 history, provider settings and Postgres system data. Keep application code in
 Git and credentials separately. This is same-project recovery, not offsite
 disaster protection. A paused project cannot run its cron job. Check database
 capacity, cron.job_run_details and the latest aqua_recovery.daily.taken_at.
 
 Run restore_check.sql in one owner SQL session to validate and reconstruct data
-in temporary tables. The final rollback leaves all application tables untouched.
+in temporary tables. The final rollback leaves all application tables untouched. Check `drift_included`
+to distinguish legacy snapshots. For a freshly assembled format 2 payload, use
+the script's optional current mode. See [Phase 11](PHASE11.md).
 For recovery, choose the desired backup_day in that script and copy the verified
 temporary rows to a separate staging database before the rollback. Provision the
-schema and credentials independently. Restore imports before observations or
-events, reset the events identity sequence to above its restored maximum and
+schema and credentials independently. Restore imports before observations or events. Restore drift runs after events and
+preserve the linked event IDs. Reset the events identity sequence to above its restored maximum and
 reconcile unsent notifications with provider logs before enabling mail.
 Review the staged counts and data before any production replacement.

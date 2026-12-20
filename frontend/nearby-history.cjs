@@ -150,6 +150,44 @@ const local = base.includes("127.0.0.1");
         await page.locator("#geo").waitFor();
         console.log("empty and denied passed");
       }
+      await go("sources/evidence");
+      await page.getByLabel("Evidence district").selectOption("Vellore");
+      const oldTown = page.locator(".evidenceCard").filter({
+        has: page.getByRole("heading", { name: "Old Town Tap" }),
+      });
+      await oldTown.getByText("61822", { exact: true }).waitFor();
+      await oldTown
+        .getByText("Historical lab report", { exact: true })
+        .waitFor();
+      const reportLink = oldTown.getByRole("link", {
+        name: /Official lab report/,
+      });
+      assert.match(
+        await reportLink.getAttribute("href"),
+        /Water-Testing[.]pdf#page=6$/,
+      );
+      await oldTown.getByText("View recorded measurements").click();
+      await oldTown.getByText("7 mg/L", { exact: true }).waitFor();
+      await page.getByLabel("Evidence district").selectOption("Krishnagiri");
+      await page.getByText(/No verified report matches/).waitFor();
+      await page
+        .getByText("TWAD District Water Testing Laboratory, Krishnagiri", {
+          exact: true,
+        })
+        .waitFor();
+      assert.equal(await page.locator(".evidenceCard").count(), 0);
+      assert.match(
+        await page
+          .getByRole("link", { name: /JJM lab locator/ })
+          .getAttribute("href"),
+        /WQMIS\/Main\/location_lab$/,
+      );
+      await check();
+      console.log(
+        width,
+        "exact municipal sample and district lab fallback passed",
+      );
+
       await go("prediction");
       const select = page.locator("form select");
       await select.selectOption("TNGWOB10001");
@@ -238,6 +276,13 @@ const local = base.includes("127.0.0.1");
         width,
         "prediction history, calibration, drift and validation passed",
       );
+      await go("sources/evidence");
+      await page
+        .getByRole("heading", { name: "பொது நீர் ஆதாரச் சான்றுகள்" })
+        .waitFor();
+      await page.getByLabel("சான்று மாவட்டம்").selectOption("Vellore");
+      await page.getByRole("heading", { name: "பழைய நகரக் குழாய்" }).waitFor();
+      await check();
       await ctx.close();
     }
   } finally {

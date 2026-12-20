@@ -12,6 +12,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 
 from feasibility import assess
+from evidence import router as evidence_router
 from cloud import configured
 from cloud import with_acknowledgements
 from storage import DATA, queue, seed, snapshot
@@ -171,6 +172,7 @@ from datasets import router as dataset_router
 from prediction import router as prediction_router
 from review import router as review_router
 app.include_router(review_router)
+app.include_router(evidence_router)
 app.include_router(notification_router)
 
 

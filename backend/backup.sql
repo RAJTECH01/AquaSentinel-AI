@@ -1,4 +1,4 @@
--- Run as database owner. No credential material or runtime sessions are copied.
+-- Run as database owner after upgrade_drift.sql. No credential material or runtime sessions are copied.
 create extension if not exists pg_cron;
 create schema if not exists aqua_recovery;
 
@@ -12,6 +12,19 @@ create table if not exists aqua_recovery.daily(
  payload jsonb not null, checksum text not null, archived_samples int not null
 );
 
+
+-- Keep the payload in one statement so restored records share an MVCC snapshot.
+create or replace function aqua_recovery.snapshot_payload() returns jsonb
+language sql stable security invoker set search_path='' as $$
+ select jsonb_build_object(
+   'schema_version',2,
+   'imports',coalesce((select jsonb_agg(i order by id) from aqua.imports i),'[]'),
+   'observations',coalesce((select jsonb_agg(o order by dataset,station,collected) from aqua.observations o),'[]'),
+   'acks',coalesce((select jsonb_agg(a order by sample,parameter,version) from aqua.acks a),'[]'),
+   'events',coalesce((select jsonb_agg(e order by id) from aqua.events e),'[]'),
+   'drift_runs',coalesce((select jsonb_agg(r order by dataset,version) from aqua.drift_runs r),'[]')
+ )
+$$;
 
 create or replace function aqua_recovery.capture() returns date
 language plpgsql security invoker set search_path='' as $$
@@ -29,13 +42,7 @@ begin
      where s.record is distinct from b.record
  ) then raise exception 'Pinned source mismatch'; end if;
 
- -- One MVCC read for all mutable app data.
- select jsonb_build_object(
-   'imports',coalesce((select jsonb_agg(i order by id) from aqua.imports i),'[]'),
-   'observations',coalesce((select jsonb_agg(o order by dataset,station,collected) from aqua.observations o),'[]'),
-   'acks',coalesce((select jsonb_agg(a order by sample,parameter,version) from aqua.acks a),'[]'),
-   'events',coalesce((select jsonb_agg(e order by id) from aqua.events e),'[]')
- ) into data;
+ data := aqua_recovery.snapshot_payload();
  if jsonb_array_length(data->'observations') <>
     (select coalesce(sum((v->>'row_count')::int),0) from jsonb_array_elements(data->'imports') v)
  then raise exception 'Observation count mismatch'; end if;

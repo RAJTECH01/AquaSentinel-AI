@@ -108,3 +108,7 @@ See [Phase 9](PHASE9.md) for the XGBoost comparison, holdouts, drift checks and 
 ## Phase 10 external validation and monitoring
 
 See [Phase 10](PHASE10.md) for the CGWB cohort, scheduled drift checks and email workflow.
+
+## Phase 11 municipal evidence and recovery
+
+See [Phase 11](PHASE11.md) for the exact sample matches, official lab lookup and drift restore drill.
