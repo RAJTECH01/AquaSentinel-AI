@@ -70,8 +70,9 @@ export default function Ocean() {
       camera.updateProjectionMatrix();
       r.setPixelRatio(Math.min(devicePixelRatio, 1.5));
       r.setSize(el.clientWidth, el.clientHeight);
-      drop.position.x = camera.aspect > 1 ? camera.aspect * 1.31 : 0;
-      drop.scale.setScalar(camera.aspect > 1 ? 1 : 0.67);
+      const desktop = el.clientWidth > 850;
+      drop.position.x = desktop ? camera.aspect * 1.31 : 0;
+      drop.scale.setScalar(desktop ? 1 : 0.67);
     }
     function resize() {
       size();

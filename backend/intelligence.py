@@ -120,6 +120,8 @@ index_lock = Lock()
 
 @lru_cache(maxsize=1)
 def ordered_flags(path, revision):
+    # Release references to rows from a previous snapshot.
+    flag_groups.cache_clear()
     body=precomputed(path,"flags")
     if body is not None:
         return json.loads(body)
@@ -133,34 +135,63 @@ def compute_flags():
     return flags
 
 
+@lru_cache(maxsize=8)
+def flag_groups(path, revision, year, district, station, parameter):
+    # Lists reference the existing rows. Never include live acknowledgements in this cache.
+    groups = {"exceedance": [], "review": []}
+    for row, kind in ordered_flags(path, revision):
+        if year and row["collected_at"][:4] != year:
+            continue
+        if district is not None and row["district"].lower() != district:
+            continue
+        if station is not None and row["source_id"].lower() != station:
+            continue
+        if parameter and row["parameter"] != parameter:
+            continue
+        groups[kind].append(row)
+    return groups
+
+
 @router.get("/state/alerts")
 def alerts(f=Depends(filters),category:Literal["exceedance","review"]|None=None,
            pending:bool=False,offset:int=Query(0,ge=0),limit:int=Query(40,ge=1,le=100)):
     ack = acknowledgements()
-    counts = Counter(exceedance=0,review=0)
-    # Only immutable measured flags are cached. Fetch acknowledgements on every request.
     with index_lock:
-        flags=ordered_flags(STATE,STATE.stat().st_mtime_ns)
-    unacked, done = [], []
-    for r,kind in flags:
-        if f["year"] and r["collected_at"][:4]!=str(f["year"]):
+        groups = flag_groups(STATE, STATE.stat().st_mtime_ns,
+                             str(f["year"]) if f["year"] else None,
+                             f["district"].lower() if f["district"] is not None else None,
+                             f["station"].lower() if f["station"] is not None else None,
+                             f["parameter"])
+    counts = {}
+    # Pages show pending first, then acknowledged, preserving the original category order.
+    active, done = [], []
+    for kind, rows in groups.items():
+        if ack:
+            waiting, closed = [], []
+            for row in rows:
+                stamp = ack.get((row["id"], row["parameter"]))
+                (closed if stamp else waiting).append(row)
+        else:
+            waiting, closed = rows, []
+        counts[kind] = len(waiting) if pending else len(rows)
+        if not category or category == kind:
+            active.append((kind, waiting))
+            if not pending:
+                done.append((kind, closed))
+
+    items = []
+    for kind, rows in active + done:
+        if offset >= len(rows):
+            offset -= len(rows)
             continue
-        if f["district"] is not None and r["district"].lower()!=f["district"].lower():
-            continue
-        if f["station"] is not None and r["source_id"].lower()!=f["station"].lower():
-            continue
-        if f["parameter"] and r["parameter"]!=f["parameter"]:
-            continue
-        stamp=ack.get((r["id"],r["parameter"]))
-        if stamp and pending:
-            continue
-        counts[kind]+=1
-        if not category or category==kind:
-            (done if stamp else unacked).append((r,kind,stamp))
-    matches=unacked+done
-    return dict(total=len(matches),counts=counts,standard=VERSION,
-                items=[dict(**dict(r),category=k,acknowledged_at=stamp)
-                       for r,k,stamp in matches[offset:offset+limit]])
+        for row in rows[offset:offset + limit - len(items)]:
+            stamp = ack.get((row["id"], row["parameter"]))
+            items.append(dict(row, category=kind, acknowledged_at=stamp))
+        if len(items) == limit:
+            break
+        offset = 0
+    return dict(total=counts[category] if category else sum(counts.values()),
+                counts=counts, standard=VERSION, items=items)
 
 
 @router.post("/admin/state-alerts/{sample}/{parameter}/ack")

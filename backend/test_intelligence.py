@@ -59,3 +59,15 @@ class StateIntelligence(unittest.TestCase):
             for updated in (1,0):
                 self.assertEqual(self.client.post(url+"1/NO3/ack").json()["updated"],updated)
         self.assertEqual(self.client.get("/api/state/alerts?pending=true").json()["total"],1)
+
+    def test_pagination_tracks_new_acknowledgements(self):
+        url = "/api/state/alerts"
+        self.assertEqual(self.client.get(url).json()["items"][0]["parameter"], "NO3")
+        with patch("intelligence.acknowledgements", return_value={(1, "NO3"): "today"}):
+            page = self.client.get(url + "?offset=1&limit=1").json()
+            self.assertEqual(page["items"][0]["acknowledged_at"], "today")
+            self.assertEqual(page["total"], 2)
+            self.assertEqual(self.client.get(url + "?category=review").json()["total"], 1)
+            self.assertEqual(self.client.get(url + "?pending=true").json()["counts"],
+                             {"review": 1, "exceedance": 0})
+            self.assertEqual(self.client.get(url + "?offset=2").json()["items"], [])

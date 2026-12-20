@@ -184,6 +184,7 @@ export function Datasets({
           !preview,
         {
           method: "POST",
+          redirect: "error",
           headers: {
             Authorization: "Bearer " + token,
             "Content-Type": "text/csv",

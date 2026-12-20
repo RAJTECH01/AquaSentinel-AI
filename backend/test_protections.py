@@ -93,3 +93,58 @@ class Protections(unittest.TestCase):
         self.assertEqual(res.headers["content-encoding"],"gzip")
         self.assertEqual(res.headers["x-content-type-options"],"nosniff")
         self.assertEqual(res.headers["x-frame-options"],"DENY")
+
+    def test_streaming_limit_and_cors(self):
+        origin = "https://aquasentinel-rajtech01.onrender.com"
+        headers = {"Origin": origin, "Content-Type": "application/json"}
+        for content in (b" " * 32769, iter([b" " * 16384, b" " * 16385])):
+            response = self.client.post("/api/admin/login", content=content, headers=headers)
+            self.assertEqual(response.status_code, 413)
+            self.assertEqual(response.headers["cache-control"], "no-store")
+            self.assertEqual(response.headers["access-control-allow-origin"], origin)
+        valid = b'{"key":"local-only"}'.ljust(32768)
+        result = self.client.post("/api/admin/login", content=iter([valid[:20], valid[20:]]),
+                                  headers=headers)
+        self.assertEqual(result.status_code, 200)
+
+    def test_expired_session_cannot_access_reports(self):
+        token = self.login("local-only").json()["access_token"]
+        admin.sessions[token] = 0
+        response = self.client.get("/api/reports/export?format=pdf",
+                                   headers={"Authorization": "Bearer " + token})
+        self.assertEqual(response.status_code, 401)
+        self.assertNotIn(token, admin.sessions)
+        self.assertEqual(response.headers["cache-control"], "no-store")
+
+    def test_render_requires_configured_admin(self):
+        with patch.dict(os.environ, {"RENDER": "true", "AQUA_ADMIN_SHA256": ""}), \
+                patch.object(admin, "KEY") as key:
+            key.is_file.return_value = True
+            self.assertEqual(self.login("local-only").status_code, 503)
+            key.read_bytes.assert_not_called()
+
+    def test_location_queries_are_not_cached_by_clients(self):
+        with patch("reports.ready"), patch("reports.compare", return_value={"ranked": []}):
+            response = self.client.get("/api/state/sources/compare?lat=13&lon=80")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["cache-control"], "no-store")
+
+    def test_cached_sources_and_nearby_results(self):
+        path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "fixture.db"
+        db = sqlite3.connect(path)
+        with db:
+            fixture(db)
+            # A later reading at a different site location supersedes the nearby one.
+            db.execute("INSERT INTO samples VALUES(3, 'TNGWOB10002', '2023-12-31', 'West', 11, 77, '3')")
+        db.close()
+        self.enterContext(patch("reports.STATE", path))
+        endpoint = "/api/state/sources"
+        first = self.client.get(endpoint)
+        self.assertEqual(len(first.json()), 2)
+        with patch("reports.get_rows", side_effect=AssertionError("repeated source scan")):
+            self.assertEqual(self.client.get(endpoint).content, first.content)
+        endpoint += "/compare?year=2023&radius_km=5"
+        nearby = self.client.get(endpoint + "&lat=13&lon=80.2").json()
+        self.assertEqual([r["source_id"] for r in nearby["ranked"]], ["TNGWOB10001"])
+        far = self.client.get(endpoint + "&lat=9&lon=78").json()
+        self.assertEqual(far["ranked"] + far["unranked"], [])

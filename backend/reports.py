@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import JSONResponse
 from admin import require_admin
 from assessment import VERSION, classify
 from multi import get_rows
@@ -89,11 +90,18 @@ def dashboard(f=Depends(filters)):
     return cached_dashboard(STATE,STATE.stat().st_mtime_ns,tuple(f.items()))
 
 
+@lru_cache(maxsize=8)
+def source_list(path, revision, district):
+    rows = get_rows("SELECT * FROM sources WHERE ? IS NULL OR district=? COLLATE NOCASE ORDER BY id",
+                    (district, district), path)
+    return JSONResponse(rows).body
+
+
 @router.get("/state/sources")
-def sources(district:str|None=None):
+def sources(district: str | None = Query(None, max_length=80)):
     ready()
-    return get_rows("SELECT * FROM sources WHERE ? IS NULL OR district=? COLLATE NOCASE ORDER BY id",
-                    (district,district),STATE)
+    body = source_list(STATE, STATE.stat().st_mtime_ns, district)
+    return Response(body, media_type="application/json")
 
 
 @router.get("/state/sources/compare")
@@ -154,8 +162,7 @@ def pdf_bytes(s):
 
 @router.get("/reports/export")
 def export(format:Literal["pdf","csv"],token=Depends(require_admin),f=Depends(filters)):
-    rows=records(f)
-    body=pdf_bytes(summary(rows,f)) if format=="pdf" else csv_bytes(rows)
+    body = pdf_bytes(dashboard(f)) if format == "pdf" else csv_bytes(records(f))
     return Response(body,media_type="application/pdf" if format=="pdf" else "text/csv",
                     headers={"Content-Disposition":"attachment; filename=aquasentinel."+format,"Cache-Control":"no-store"})
 

@@ -16,6 +16,13 @@ async function testWaves(base) {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(base);
     await page.locator(".waterIllustration .waterDrop").waitFor();
+    const js = await page.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .filter((item) => item.initiatorType === "script")
+        .map((item) => new URL(item.name).pathname),
+    );
+    assert.ok(!js.some((path) => path.includes("/Workspace-")));
     const wave = page.locator(".drift").first();
     const transform = () =>
       wave.evaluate((el) => getComputedStyle(el).transform);
@@ -37,6 +44,16 @@ async function testWaves(base) {
     await page.setViewportSize({ width: 390, height: 844 });
     await moving();
     assert.equal(await page.evaluate(() => document.body.scrollWidth), 390);
+    await page.setViewportSize({ width: 375, height: 667 });
+    await moving();
+    const drop = await page.locator(".waterDrop").boundingBox();
+    const cta = await page.locator("article .cta").boundingBox();
+    assert.ok(drop.y > cta.y + cta.height && drop.y + drop.height < 667);
+    await page.locator("article .cta").click();
+    await page.locator(".shell").waitFor();
+    await page.goBack();
+    await wave.waitFor();
+    await moving();
     assert.deepEqual(errors, []);
     console.log(
       "Laptop and mobile waves autoplay without WebGL, including reduced motion",

@@ -1,0 +1,12 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const html = fs.readFileSync("dist/index.html", "utf8");
+const csp = html.indexOf('http-equiv="Content-Security-Policy"');
+assert.ok(csp > 0 && csp < html.indexOf("<script"), "Load CSP before scripts");
+assert.ok(html.includes("script-src 'self'") && html.includes("object-src 'none'"));
+const scripts = [...html.matchAll(/<script[^>]+src="(\/assets\/[^"]+\.js)"/g)];
+assert.ok(scripts.length > 0, "Missing production entry");
+let bytes = 0;
+for (const [, url] of scripts) bytes += fs.statSync("dist" + url).size;
+console.log("Initial JavaScript bytes", bytes);
+assert.ok(bytes > 0 && bytes <= 300000, "Review landing page bundle growth");

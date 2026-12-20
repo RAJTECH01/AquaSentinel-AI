@@ -39,7 +39,7 @@ def require_admin(auth: HTTPAuthorizationCredentials | None = Depends(bearer)):
 @router.post("/login")
 def login(body: Login, response: Response, request: Request = None):
     digest = os.getenv("AQUA_ADMIN_SHA256")
-    if not digest and not KEY.is_file():
+    if not digest and (os.getenv("RENDER") or not KEY.is_file()):
         raise HTTPException(503,"Admin login is not configured")
     if not digest:
         digest = hashlib.sha256(KEY.read_bytes().strip()).hexdigest()

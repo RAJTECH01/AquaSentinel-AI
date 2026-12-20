@@ -6,6 +6,52 @@ const local = base.includes("127.0.0.1");
   await require("./hero-test.cjs")(base);
   const b = await chromium.launch({ channel: "chrome", headless: true });
   try {
+    if (base === "http://127.0.0.1:5196" && process.env.AQUA_FIXTURE_LOGIN) {
+      const page = await b.newPage();
+      const unexpectedAuth = [];
+      page.on("request", (request) => {
+        const url = new URL(request.url());
+        if (
+          request.headers().authorization &&
+          (url.origin !== base ||
+            !/^\/api\/(admin|reports)\//.test(url.pathname))
+        ) {
+          unexpectedAuth.push(url.pathname);
+        }
+      });
+      await page.goto(base + "/#/login");
+      await page
+        .locator("input[type=password]")
+        .fill(process.env.AQUA_FIXTURE_LOGIN);
+      await page.locator("form button").click();
+      await page.waitForURL(base + "/#/reports");
+      for (const ext of ["csv", "pdf"]) {
+        const download = page.waitForEvent("download");
+        const response = page.waitForResponse((r) =>
+          r.url().includes("/api/reports/export?"),
+        );
+        await page
+          .getByRole("button", { name: "Download " + ext.toUpperCase() })
+          .click();
+        const report = await response;
+        assert.equal(report.status(), 200);
+        assert.equal(report.headers()["cache-control"], "no-store");
+        const file = await download;
+        assert.equal(file.suggestedFilename(), "AquaSentinel." + ext);
+        assert.equal(await file.failure(), null);
+        const bytes = require("node:fs").readFileSync(await file.path());
+        assert.ok(
+          ext === "pdf"
+            ? bytes.toString("ascii", 0, 4) === "%PDF"
+            : bytes.includes("TNGWOB10001"),
+        );
+      }
+      await page.getByRole("button", { name: "Logout" }).click();
+      await page.waitForURL(base + "/#/login");
+      assert.deepEqual(unexpectedAuth, []);
+      await page.close();
+      console.log("Fixture login, private downloads and logout passed");
+    }
     for (const width of [390, 1440]) {
       const ctx = await b.newContext({
         viewport: { width, height: 880 },

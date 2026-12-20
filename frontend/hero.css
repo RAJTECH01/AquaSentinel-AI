@@ -64,3 +64,21 @@
     top: 29%;
   }
 }
+@media (max-width: 600px) and (max-height: 819px) {
+  body main {
+    min-height: max(670px, 100svh);
+  }
+  main .ocean {
+    top: 340px;
+    bottom: 0;
+  }
+  main article {
+    margin-block: 18px;
+  }
+  main article h1 {
+    font-size: clamp(34px, 11vw, 44px);
+  }
+  main article p {
+    margin-block: 12px;
+  }
+}

@@ -53,12 +53,12 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm test
       - run: npm run build
-      - name: Check the production bundle
-        run: test -s dist/index.html && test -n "$(find dist/assets -name '*.js' -print -quit)"
+      - name: Check production CSP and landing page size
+        run: node check-build.cjs
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
-      - name: Mobile and desktop Chrome with a local test database
+      - name: Chrome mobile, desktop, login and reports with isolated fixtures
         env:
           VITE_API_BASE_URL: http://127.0.0.1:5196
         run: |

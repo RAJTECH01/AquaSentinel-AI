@@ -13,7 +13,8 @@ from reports import csv_bytes, pdf_bytes, summary
 
 class PhaseFour(unittest.TestCase):
     def test_login(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(admin,"KEY",Path(tmp)/"key"):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(admin,"KEY",Path(tmp)/"key"), \
+                patch.dict(admin.os.environ, {"RENDER": "", "AQUA_ADMIN_SHA256": ""}):
             with self.assertRaises(HTTPException):
                 admin.login(admin.Login(key="bad"),Response())
             admin.KEY.write_text("x"*44)

@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager, suppress
 from notifications import router as notification_router, worker, enabled, wake
 from typing import Literal
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.exception_handlers import request_validation_exception_handler
@@ -29,7 +29,39 @@ async def lifespan(app):
                 await task
 
 
+class RequestLimit:
+    """Enforce the JSON limit even when the transport does not declare a length."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if (scope["type"] != "http" or scope["method"] != "POST"
+                or scope["path"] == "/api/admin/datasets"):
+            # CSV has its own streaming limit in datasets.upload.
+            return await self.app(scope, receive, send)
+        limit = 32 * 1024
+        length = Request(scope).headers.get("content-length")
+        if length is not None and (not length.isascii() or not length.isdecimal()
+                                   or len(length) > 10 or int(length) > limit):
+            error = JSONResponse({"detail": "Request too large"}, status_code=413)
+            return await error(scope, receive, send)
+
+        remaining = limit
+
+        async def bounded_receive():
+            nonlocal remaining
+            message = await receive()
+            remaining -= len(message.get("body", b""))
+            if remaining < 0:
+                raise HTTPException(413, "Request too large")
+            return message
+
+        await self.app(scope, bounded_receive, send)
+
+
 app = FastAPI(title="AquaSentinel historical monitoring", lifespan=lifespan)
+app.add_middleware(RequestLimit)
 app.add_middleware(GZipMiddleware,minimum_size=1500,compresslevel=4)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173","https://aquasentinel-rajtech01.onrender.com"],allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"])
 
@@ -56,7 +88,6 @@ def feasibility():
 def alerts(category: Literal["exceedance", "review"] | None = None, pending: bool = False):
     return with_acknowledgements(queue(category), pending)
 
-from fastapi import HTTPException
 from multi import get_rows
 from assessment import evaluate
 
@@ -146,12 +177,8 @@ app.include_router(notification_router)
 async def notify_after_commit(request,call_next):
     path = request.url.path
     private = path.startswith(("/api/admin/", "/api/reports/"))
-    size = request.headers.get("content-length","")
-    if request.method=="POST" and path!="/api/admin/datasets" and size and (
-            not size.isdecimal() or len(size)>10 or int(size)>32768):
-        response = JSONResponse({"detail":"Request too large"},status_code=413)
-    else:
-        response = await call_next(request)
+    private = private or path in ("/api/state/sources/compare", "/api/sources/compare")
+    response = await call_next(request)
     response.headers["X-Content-Type-Options"]="nosniff"
     response.headers["X-Frame-Options"]="DENY"
     response.headers["Referrer-Policy"]="no-referrer"

@@ -1,5 +1,8 @@
 """Run browser regression tests against an isolated, synthetic, loopback-only API."""
 from pathlib import Path
+import hashlib
+import os
+import secrets
 import sqlite3
 import subprocess
 import tempfile
@@ -36,6 +39,10 @@ def fixture(db):
 
 
 if __name__=="__main__":
+    if os.getenv("AQUA_SUPABASE_URL") or os.getenv("RENDER"):
+        raise RuntimeError("Run browser tests against a local fixture only")
+    fixture_key = secrets.token_urlsafe(24)
+    os.environ["AQUA_ADMIN_SHA256"] = hashlib.sha256(fixture_key.encode()).hexdigest()
     frontend=Path(__file__).resolve().parent.parent/"frontend"
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/"state.sqlite3"
@@ -59,7 +66,8 @@ if __name__=="__main__":
             if not server.started:
                 raise RuntimeError("Test server did not start")
             subprocess.run(["node","nearby-history.cjs",f"http://127.0.0.1:{port}"],
-                           check=True,cwd=frontend,timeout=180)
+                           check=True,cwd=frontend,timeout=180,
+                           env=dict(os.environ, AQUA_FIXTURE_LOGIN=fixture_key))
         finally:
             server.should_exit=True
             thread.join(timeout=5)
