@@ -7,7 +7,9 @@ from pydantic import BaseModel, ConfigDict
 from admin import require_admin
 from assessment import classify, VERSION
 from cloud import store
-from multi import UNITS
+from multi import DATA, UNITS
+from quality import analyze
+from fastapi.responses import FileResponse
 
 router = APIRouter(prefix="/api")
 
@@ -22,7 +24,7 @@ def summary(rows):
             totals[status] += 1
             annual[row["date"][:4]][status] += 1
             parameters[key][status] += 1
-    return dict(standard=VERSION,stations=len({r["station"] for r in rows}),
+    return dict(quality=analyze(rows),standard=VERSION,stations=len({r["station"] for r in rows}),
                 samples=len(rows),slots=sum(totals.values()),
                 recorded=sum(totals.values())-totals.get("missing",0)-totals.get("invalid",0),
                 status=dict(totals),annual=dict(annual),parameters=dict(parameters))
@@ -67,4 +69,25 @@ def published(dataset_id:str,response:Response):
     data=store("summary",id=dataset_id)
     if not data:
         raise HTTPException(404,"No published summary")
+    if "quality" not in data:
+        # Legacy approvals authorized only the originally reviewed summary.
+        return dict(data, legacy_summary=True)
     return data
+
+@router.get("/quality")
+def government_quality(period: Literal["recent", "historical"] = "recent"):
+    path = DATA / f"quality-{period}.json"
+    if not path.is_file():
+        raise HTTPException(503, "Build the government quality views first")
+    return FileResponse(path, media_type="application/json", headers={"Cache-Control":"no-cache"})
+
+
+@router.get("/admin/datasets/{dataset_id}/quality", dependencies=[Depends(require_admin)])
+def approved_analysis(dataset_id: str):
+    # Public approval permits aggregate counts only. Raw rows remain admin-only.
+    if not store("summary", id=dataset_id):
+        raise HTTPException(404, "Approved dataset required")
+    rows = store("read", id=dataset_id)
+    if not rows or not store("summary", id=dataset_id):
+        raise HTTPException(404, "Approved dataset required")
+    return analyze(rows, detail=True)

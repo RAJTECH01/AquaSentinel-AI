@@ -1,3 +1,4 @@
+import { QualityCounts, type Quality } from "./Quality";
 import React, { useState, useEffect } from "react";
 type Props = { t: boolean; call: (path: string, body?: any) => Promise<any> };
 type Entry = {
@@ -8,6 +9,7 @@ type Entry = {
 };
 type Counts = Record<string, number>;
 type Summary = {
+  quality?: Quality;
   samples: number;
   stations: number;
   recorded: number;
@@ -20,6 +22,14 @@ function SummaryView({ report: r, t }: { report: Summary; t: boolean }) {
   const tr = (en: string, ta: string) => (t ? ta : en);
   return (
     <div className="reviewSummary">
+      {r.quality && (
+        <details>
+          <summary>
+            {tr("Quality and outlier checks", "தரமும் விலகல்களும்")}
+          </summary>
+          <QualityCounts report={r.quality} t={t} />
+        </details>
+      )}
       <div className="cards">
         <div>
           {tr("Stations", "நிலையங்கள்")}
@@ -142,8 +152,8 @@ export function Review({
           <SummaryView report={report} t={t} />
           <p>
             {tr(
-              "Approval publishes these summary counts to everyone. Check the raw JSON and units before approving. Rejecting removes the public summary.",
-              "ஒப்புதல் அளித்தால் இந்தச் சுருக்கம் அனைவருக்கும் தெரியும். முதலில் JSON மற்றும் அலகுகளைச் சரிபார்க்கவும். நிராகரித்தால் சுருக்கம் மறைக்கப்படும்.",
+              "Approval publishes these summary and outlier counts to everyone. Check the raw JSON and units before approving. Rejecting removes the public summary.",
+              "ஒப்புதல் அளித்தால் சுருக்கமும் விலகல் எண்ணிக்கைகளும் அனைவருக்கும் தெரியும். முதலில் JSON மற்றும் அலகுகளைச் சரிபார்க்கவும். நிராகரித்தால் சுருக்கம் மறைக்கப்படும்.",
             )}
           </p>
           <div className="switches">

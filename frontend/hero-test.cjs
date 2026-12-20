@@ -14,7 +14,7 @@ async function testWaves(base) {
     page.setDefaultTimeout(12000);
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(base);
+    await page.goto(base, { waitUntil: "networkidle" });
     await page.locator(".waterIllustration .waterDrop").waitFor();
     const js = await page.evaluate(() =>
       performance
@@ -37,7 +37,7 @@ async function testWaves(base) {
     };
     await moving();
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.reload();
+    await page.reload({ waitUntil: "networkidle" });
     await wave.waitFor();
     assert.equal(await page.locator(".waveControl").count(), 0);
     await moving();

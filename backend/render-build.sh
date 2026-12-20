@@ -4,3 +4,4 @@ curl -fSL --retry 3 --max-time 120 -o /tmp/aqua.csv https://nwdp.nwic.gov.in/dat
 python build_data.py /tmp/aqua.csv
 python state_db.py /tmp/aqua.csv
 python precompute.py
+python build_quality.py /tmp/aqua.csv

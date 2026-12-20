@@ -1,0 +1,146 @@
+.qPage,
+.qReport,
+.qExplore {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.qPage {
+  margin-top: 22px;
+}
+.qTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.qTools h3 {
+  margin-right: auto;
+}
+.qTools input,
+.qTools select,
+.qTools button {
+  margin: 0;
+  min-width: 0;
+}
+.qPage a,
+.qReport a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 14px;
+}
+.qStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.qStats > div {
+  padding: 18px;
+  background: #00a6be0d;
+  border: 1px solid #008fab3b;
+  border-radius: 16px;
+  display: grid;
+  gap: 7px;
+  align-content: start;
+}
+.qStats > div:first-child {
+  background: #003b5c;
+  color: #f0f9ff;
+}
+.qStats b {
+  font-size: clamp(18px, 1.5vw, 25px);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.qStats span,
+.qNote {
+  font-size: 14px;
+}
+.qTable {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid #008fab3b;
+  border-radius: 15px;
+}
+.qTable table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.qTable th,
+.qTable td {
+  padding: 12px;
+  border-bottom: 1px solid #0098ab26;
+}
+.qTable th:first-child {
+  text-align: left;
+}
+.qTable thead,
+.qTable tbody tr:hover {
+  background: #00a6be12;
+}
+.qTable span {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+}
+.qTable meter {
+  display: block;
+  width: 100%;
+  min-width: 78px;
+}
+.qExplore {
+  margin-top: 30px;
+}
+.qMap {
+  height: 320px;
+  border-radius: 15px;
+  margin: 14px 0;
+  isolation: isolate;
+  background-color: #e3eff4;
+}
+.qExplore summary {
+  cursor: pointer;
+  padding: 5px;
+}
+.qExplore summary b {
+  color: #a03c27;
+}
+.dark .qExplore summary b {
+  color: #ffbead;
+}
+@media (max-width: 950px) {
+  .qStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qStats > div {
+    padding: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .qTools > * {
+    width: 100%;
+  }
+  .qTools select,
+  .qTools input {
+    font-size: 16px;
+  }
+  .qMap {
+    height: 260px;
+  }
+  .qStats {
+    gap: 8px;
+  }
+  .qTable td,
+  .qTable th {
+    padding: 9px;
+  }
+  .qTable tbody th {
+    position: sticky;
+    left: 0;
+    background: #f0f9ff;
+    color: #003b5c;
+  }
+}

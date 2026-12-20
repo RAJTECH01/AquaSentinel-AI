@@ -46,8 +46,25 @@ const local = base.includes("127.0.0.1");
             : bytes.includes("TNGWOB10001"),
         );
       }
+      await page.goto(base + "/#/dashboard/quality");
+      const choose = page.getByLabel("Quality dataset");
+      await page.locator(".qMap").waitFor();
+      await page.getByLabel("View readings").selectOption("outliers");
+      await page.getByText("1 match", { exact: true }).waitFor();
+      await choose.selectOption("historical");
+      await page.locator(".qMap").waitFor({ state: "detached" });
+      await page.locator(".qTable").waitFor();
+      await choose.selectOption("a".repeat(64));
+      await page.locator(".qMap").waitFor();
+      await page.getByLabel("View readings").selectOption("compare");
+      await page.getByText("10 matches", { exact: true }).waitFor();
       await page.getByRole("button", { name: "Logout" }).click();
       await page.waitForURL(base + "/#/login");
+      await page.goto(base + "/#/dashboard/quality");
+      await choose.selectOption("a".repeat(64));
+      await page.getByText(/Public summary only/).waitFor();
+      assert.equal(await page.locator(".qMap").count(), 0);
+      assert.equal(await page.getByText(/Demo-9/).count(), 0);
       assert.deepEqual(unexpectedAuth, []);
       await page.close();
       console.log("Fixture login, private downloads and logout passed");

@@ -1,3 +1,4 @@
+import { QualityDashboard } from "./Quality";
 import { Published } from "./Review";
 import { Nearby, LocationBar, useLocation } from "./Nearby";
 import { Analytics, Monitoring } from "./Monitoring";
@@ -131,7 +132,8 @@ export default function Workspace({
   const [, , id] = hash.split("/"),
     map = idx === 5,
     uploaded = idx === 0 && id === "uploads",
-    dash = [0, 7, 8].includes(idx) && !uploaded,
+    quality = idx === 0 && id === "quality",
+    dash = [0, 7, 8].includes(idx) && !uploaded && !quality,
     query = new URLSearchParams(filter);
   const path = dash
     ? "dashboard?" + filter
@@ -279,10 +281,16 @@ export default function Workspace({
         {idx === 0 && (
           <div className="switches">
             <button
-              aria-pressed={!uploaded}
+              aria-pressed={!uploaded && !quality}
               onClick={() => (location.hash = "/dashboard")}
             >
               {tr("Statewide", "மாநிலத் தரவு")}
+            </button>
+            <button
+              aria-pressed={quality}
+              onClick={() => (location.hash = "/dashboard/quality")}
+            >
+              {tr("Data quality", "தரவுத் தரம்")}
             </button>
             <button
               aria-pressed={uploaded}
@@ -292,6 +300,7 @@ export default function Workspace({
             </button>
           </div>
         )}
+        {quality && <QualityDashboard t={t} call={call} admin={!!token} />}
         {uploaded && <Published t={t} call={call} />}
         {dash && (
           <>

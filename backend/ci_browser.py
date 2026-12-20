@@ -12,6 +12,10 @@ import time
 import uvicorn
 from fastapi.staticfiles import StaticFiles
 
+import json
+import cloud
+import review
+from quality import analyze
 import intelligence
 import prediction
 import reports
@@ -53,6 +57,19 @@ if __name__=="__main__":
         prediction.STATE=intelligence.STATE=reports.STATE=path
         precompute.STATE=path
         precompute.prepare()
+        cloud.LOCAL = Path(tmp)/"imports.db"
+        review.DATA = Path(tmp)
+        rows = [dict(station=f"Demo-{i}", date="2024-01-01", latitude=12, longitude=78+i*.01,
+                     EC=600, pH=7, TDS=200, NO3=100 if i==9 else i, chloride=20, fluoride=.5)
+                for i in range(10)]
+        for period in ["recent", "historical"]:
+            view = analyze(rows, detail=period=="recent", source=period)
+            view.update(last_sample="2024-01-01", districts=1)
+            (Path(tmp)/f"quality-{period}.json").write_text(json.dumps(view))
+        digest = "a"*64
+        cloud.store("import", id=digest, filename="demo.csv", rows=rows)
+        cloud.store("review", id=digest, status="approved", expected="pending",
+                    summary=review.summary(rows), exceedances=1)
         app.mount("/",StaticFiles(directory=frontend/"dist",html=True))
         port=5196
         server=uvicorn.Server(uvicorn.Config(app,host="127.0.0.1",port=port,lifespan="off"))
