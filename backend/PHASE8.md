@@ -45,3 +45,9 @@ From backend with requirements installed, run `python build_data.py`, `python st
 Open Dashboard → Data quality at `#/dashboard/quality`. GET `/api/quality?period=recent` serves the 2024–25 view. The historical option returns a 2020–23 quality summary. Maps show visits and comparisons use the latest matching visit with all five assessed measurements, ordered by exceedances, conditional reviews and recency. The view does not replace statewide alert acknowledgements, reports or ML inputs.
 
 Each approval stores aggregate quality counts in the existing review summary. Public queries use the approved summary only. Admin GET `/api/admin/datasets/{id}/quality` checks approval and reads private records without external map tiles. Revocation blocks later access to the quality view. Previously viewed copies cannot be recalled. Pending and rejected uploads remain accessible in the existing admin review workflow. No schema migration, pending upload approval, email blast or model retraining is required.
+
+## Filtered PDF and CSV
+
+Sign in as admin and open **Dashboard → Data quality**. Select the 2024–25 government cohort or an approved upload. The PDF summarizes matching visits and reading counts. The CSV includes a row per matching visit, the six readings, flags, units and cohort reference. Screen pagination does not reduce the export size. IQR bands remain those of the full selected cohort. The baseline 2020–23 report is available from **Reports**.
+
+`POST /api/reports/quality/export` accepts `format` (`pdf` or `csv`), `dataset` (`recent` or the approved upload digest), `view`, `parameter` and `search` as JSON. It requires an admin session and rechecks approval before delivering an upload file. The filter text stays in the request body. Responses use `Cache-Control: no-store`. Keep downloaded private reports in a secure location.

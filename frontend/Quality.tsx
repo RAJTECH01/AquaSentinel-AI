@@ -54,7 +54,10 @@ export type Quality = {
   last_sample?: string;
   districts?: number;
 };
-type Props = { t: boolean; call: (path: string) => Promise<any> };
+type Props = {
+  t: boolean;
+  call: (path: string, body?: any, file?: boolean) => Promise<any>;
+};
 const fmt = (n: number) => n.toLocaleString("en-IN");
 const unit = (p: Param, tr: Tr) =>
   p.unit === "uS/cm"
@@ -250,12 +253,47 @@ function Points({
   ) : null;
 }
 
-function Explore({ report: r, t }: { report: Quality; t: boolean }) {
+function Explore({
+  report: r,
+  t,
+  call,
+  source,
+  admin,
+}: Props & { report: Quality; source: string; admin: boolean }) {
   const tr: Tr = (a, b) => (t ? b : a);
   const [search, setSearch] = useState(""),
     [filter, setFilter] = useState("all"),
     [limit, setLimit] = useState(15);
   const [param, setParam] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState(false);
+  async function download(format: "csv" | "pdf") {
+    setExporting(true);
+    setExportError(false);
+    try {
+      const content = await call(
+        "reports/quality/export",
+        {
+          dataset: source,
+          format,
+          view: filter,
+          search,
+          parameter: param && filter !== "compare" ? param : null,
+        },
+        true,
+      );
+      const url = URL.createObjectURL(content);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "aquasentinel-quality." + format;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch {
+      setExportError(true);
+    } finally {
+      setExporting(false);
+    }
+  }
   const rows = useMemo(() => {
     const matches = (v: Visit) =>
       [v.station, v.district, v.date]
@@ -275,7 +313,7 @@ function Explore({ report: r, t }: { report: Quality; t: boolean }) {
             a.outside.length - b.outside.length ||
             a.conditional.length - b.conditional.length ||
             b.date.localeCompare(a.date) ||
-            a.station.localeCompare(b.station),
+            (a.station < b.station ? -1 : a.station > b.station ? 1 : 0),
         );
     }
     return filtered
@@ -334,6 +372,7 @@ function Explore({ report: r, t }: { report: Quality; t: boolean }) {
           type="search"
           aria-label={tr("Filter samples", "மாதிரிகளைத் தேடு")}
           value={search}
+          maxLength={120}
           placeholder={tr("Station, district or date", "நிலையம், மாவட்டம், தேதி")}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -360,6 +399,28 @@ function Explore({ report: r, t }: { report: Quality; t: boolean }) {
           "சிவப்பு = மீறல், மஞ்சள் = மதிப்பாய்வு, நீலம் = பிற, விடுபட்டவை உட்பட.",
         )}
       </p>
+      {admin && (
+        <div className="qTools qExport">
+          {(["pdf", "csv"] as const).map((format) => (
+            <button
+              key={format}
+              disabled={exporting}
+              onClick={() => void download(format)}
+            >
+              {tr("Download filtered", "வடிகட்டிய பதிவிறக்கம்")}{" "}
+              {format.toUpperCase()}
+            </button>
+          ))}
+          {exportError && (
+            <span role="alert">
+              {tr(
+                "Download failed. Check your session and dataset approval.",
+                "பதிவிறக்கம் தோல்வியடைந்தது. உள்நுழைவையும் தரவு ஒப்புதலையும் சரிபார்க்கவும்.",
+              )}
+            </span>
+          )}
+        </div>
+      )}
       {r.source === "upload" && (
         <p>
           {tr(
@@ -581,7 +642,16 @@ export function QualityDashboard({
           {admin && report.monitoring && (
             <DriftPanel stats={report.monitoring} tr={tr} />
           )}
-          {report.visits && <Explore key={source} report={report} t={t} />}
+          {report.visits && (
+            <Explore
+              key={source}
+              report={report}
+              t={t}
+              call={call}
+              source={source}
+              admin={admin}
+            />
+          )}
         </>
       )}
     </div>

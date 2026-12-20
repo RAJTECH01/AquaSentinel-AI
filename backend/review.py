@@ -75,22 +75,37 @@ def published(dataset_id:str,response:Response):
         return dict(data, legacy_summary=True)
     return data
 
-@router.get("/quality")
-def government_quality(period: Literal["recent", "historical"] = "recent"):
+def government_quality_path(period):
     path = DATA / f"quality-{period}.json"
     if not path.is_file():
         raise HTTPException(503, "Build the government quality views first")
-    return FileResponse(path, media_type="application/json", headers={"Cache-Control":"no-cache"})
+    return path
+
+
+@router.get("/quality")
+def government_quality(period: Literal["recent", "historical"] = "recent"):
+    return FileResponse(government_quality_path(period), media_type="application/json",
+                        headers={"Cache-Control":"no-cache"})
+
+
+def require_approved(dataset_id):
+    if not store("summary", id=dataset_id):
+        raise HTTPException(404, "Approved dataset required")
+
+
+def approved_rows(dataset_id):
+    require_approved(dataset_id)
+    rows = store("read", id=dataset_id)
+    if not rows:
+        raise HTTPException(404, "Approved dataset required")
+    require_approved(dataset_id)
+    return rows
 
 
 @router.get("/admin/datasets/{dataset_id}/quality", dependencies=[Depends(require_admin)])
 def approved_analysis(dataset_id: str):
-    # Public approval permits aggregate counts only. Raw rows remain admin-only.
-    if not store("summary", id=dataset_id):
-        raise HTTPException(404, "Approved dataset required")
-    rows = store("read", id=dataset_id)
-    if not rows or not store("summary", id=dataset_id):
-        raise HTTPException(404, "Approved dataset required")
+    # An approved upload publishes counts. Its readings require admin access.
+    rows = approved_rows(dataset_id)
     from drift import upload_monitor
     saved = store("drift_run", id=dataset_id, version=MONITOR_VERSION)
     report = saved["report"] if saved else upload_monitor(rows)

@@ -51,6 +51,34 @@ const local = base.includes("127.0.0.1");
       await page.locator(".qMap").waitFor();
       await page.getByLabel("View readings").selectOption("outliers");
       await page.getByText("1 match", { exact: true }).waitFor();
+      const qualityDownload = async (type) => {
+        const pending = page.waitForEvent("download");
+        const request = page.waitForResponse((response) =>
+          response.url().endsWith("/api/reports/quality/export"),
+        );
+        await page
+          .getByRole("button", {
+            name: "Download filtered " + type.toUpperCase(),
+          })
+          .click();
+        const response = await request;
+        assert.equal(response.status(), 200);
+        assert.equal(response.request().method(), "POST");
+        assert.equal(response.headers()["cache-control"], "no-store");
+        const download = await pending;
+        assert.equal(
+          download.suggestedFilename(),
+          "aquasentinel-quality." + type,
+        );
+        return require("node:fs").readFileSync(await download.path());
+      };
+      const governmentCsv = (await qualityDownload("csv")).toString("utf8");
+      assert.match(governmentCsv, /Demo-9/);
+      assert.doesNotMatch(governmentCsv, /Demo-0/);
+      assert.equal(
+        (await qualityDownload("pdf")).toString("ascii", 0, 4),
+        "%PDF",
+      );
       await choose.selectOption("historical");
       await page.locator(".qMap").waitFor({ state: "detached" });
       await page.locator(".qTable").waitFor();
@@ -69,6 +97,13 @@ const local = base.includes("127.0.0.1");
       );
       await page.getByLabel("View readings").selectOption("compare");
       await page.getByText("10 matches", { exact: true }).waitFor();
+      await page
+        .getByRole("searchbox", { name: "Filter samples" })
+        .fill("Demo-9");
+      await page.getByText("1 match", { exact: true }).waitFor();
+      const uploadCsv = (await qualityDownload("csv")).toString("utf8");
+      assert.match(uploadCsv, /Demo-9/);
+      assert.doesNotMatch(uploadCsv, /Demo-0/);
       await page.getByRole("button", { name: "Logout" }).click();
       await page.waitForURL(base + "/#/login");
       await page.goto(base + "/#/dashboard/quality");
@@ -77,6 +112,10 @@ const local = base.includes("127.0.0.1");
       assert.equal(await page.locator(".qMap").count(), 0);
       assert.equal(await page.locator(".phase9Drift").count(), 0);
       assert.equal(await page.getByText(/Demo-9/).count(), 0);
+      assert.equal(
+        await page.getByRole("button", { name: /Download filtered/ }).count(),
+        0,
+      );
       assert.deepEqual(unexpectedAuth, []);
       await page.close();
       console.log("Fixture login, private downloads and logout passed");

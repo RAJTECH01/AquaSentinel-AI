@@ -70,6 +70,8 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http:
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, exc: RequestValidationError):
+    if request.url.path == "/api/reports/quality/export":
+        return JSONResponse({"detail":"Invalid quality export filters"},status_code=422)
     if request.url.path.startswith("/api/admin/"):
         # Never echo invalid credentials or private upload metadata in error details.
         return JSONResponse({"detail":"Invalid admin request"},status_code=422)
@@ -197,6 +199,9 @@ app.include_router(dataset_router)
 app.include_router(prediction_router)
 app.include_router(admin_router)
 app.include_router(report_router)
+
+from quality_reports import router as quality_report_router
+app.include_router(quality_report_router)
 
 
 @app.get("/healthz")
