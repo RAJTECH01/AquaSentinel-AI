@@ -1,4 +1,5 @@
 import { Review, MailStatus } from "./Review";
+import { PhaseNine } from "./PhaseNine";
 import { Reasons, Evaluation } from "./Explain";
 import { PredictionHistory, usePredictionHistory } from "./PredictionHistory";
 import React, { useEffect, useState } from "react";
@@ -7,7 +8,7 @@ type Props = { t: boolean; call: (path: string, body?: any) => Promise<any> };
 
 export function Prediction({ t, call }: Props) {
   const history = usePredictionHistory();
-  const [model, choose] = useState<"v3" | "v4">("v3");
+  const [model, choose] = useState<"v3" | "v4" | "v5">("v3");
   const [stations, setStations] = useState<any[]>([]);
   const [selected, select] = useState("");
   const [result, show] = useState<any>();
@@ -21,7 +22,7 @@ export function Prediction({ t, call }: Props) {
   return (
     <>
       <div className="switches">
-        {(["v3", "v4"] as const).map((key) => (
+        {(["v3", "v4", "v5"] as const).map((key) => (
           <button
             key={key}
             disabled={busy}
@@ -36,9 +37,13 @@ export function Prediction({ t, call }: Props) {
               ? t
                 ? "V3 · அதிக கண்டறிதல்"
                 : "V3 · Higher recall"
-              : t
-                ? "V4 · குறைவான தவறான எச்சரிக்கைகள்"
-                : "V4 · Fewer false alarms"}
+              : key === "v4"
+                ? t
+                  ? "V4 · குறைவான தவறான எச்சரிக்கைகள்"
+                  : "V4 · Fewer false alarms"
+                : t
+                  ? "V5 · அளவுத்திருத்திய நிகழ்தகவு"
+                  : "V5 · Calibrated"}
           </button>
         ))}
       </div>
@@ -112,17 +117,31 @@ export function Prediction({ t, call }: Props) {
                   ? "இல்லை"
                   : "No"}
             </strong>
-            <p>
-              {result.version} · {t ? "மதிப்பெண்" : "Score"}{" "}
-              {result.score.toFixed(3)} · {t ? "வரம்பு" : "Cutoff"}{" "}
-              {result.cutoff}
-            </p>
+            {typeof result.probability === "number" ? (
+              <p className="v5Probability">
+                {result.version} ·{" "}
+                {t ? "வரம்பு மீறும் நிகழ்தகவு" : "Estimated exceedance probability"}{" "}
+                {(result.probability * 100).toFixed(1)}% ·{" "}
+                {t ? "முடிவு வரம்பு" : "Decision cutoff"}{" "}
+                {(result.cutoff * 100).toFixed(0)}%
+              </p>
+            ) : (
+              <p>
+                {result.version} · {t ? "மதிப்பெண்" : "Score"}{" "}
+                {result.score.toFixed(3)} · {t ? "வரம்பு" : "Cutoff"}{" "}
+                {result.cutoff}
+              </p>
+            )}
           </div>
         )}
         <small>
-          {t
-            ? "2020–23 வரலாற்று ஆய்வு மட்டும். அலகுகள் ஊகிக்கப்பட்டவை. இது நிகழ்தகவோ இன்றைய குடிநீர் பாதுகாப்பு மதிப்பீடோ அல்ல."
-            : "Historical research only (2020–23). Assumed units. The score is uncalibrated. It cannot establish current drinking water safety."}
+          {model === "v5"
+            ? t
+              ? "வரலாற்றுத் தரவின் அடிப்படையில் அடுத்த மாதிரிக்கான ஆய்வுக் கணிப்பு. அலகுகள் ஊகிக்கப்பட்டவை. தற்போதைய குடிநீர் பாதுகாப்பை அறிய ஆய்வகச் சோதனை தேவை."
+              : "Retrospective research estimate for the next sample. Units are assumed. Current drinking water safety requires laboratory testing."
+            : t
+              ? "2020–23 வரலாற்று ஆய்வு மட்டும். அலகுகள் ஊகிக்கப்பட்டவை. இது நிகழ்தகவோ இன்றைய குடிநீர் பாதுகாப்பு மதிப்பீடோ அல்ல."
+              : "Historical research only (2020–23). Assumed units. The score is uncalibrated. It cannot establish current drinking water safety."}
         </small>
       </form>
       {result?.explanation && (
@@ -132,7 +151,11 @@ export function Prediction({ t, call }: Props) {
           t={t}
         />
       )}
-      <Evaluation t={t} model={model} call={call} />
+      {model === "v5" ? (
+        <PhaseNine t={t} call={call} />
+      ) : (
+        <Evaluation t={t} model={model} call={call} />
+      )}
       <PredictionHistory history={history} busy={busy} t={t} />
     </>
   );

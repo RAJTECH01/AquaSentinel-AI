@@ -90,4 +90,5 @@ def approved_analysis(dataset_id: str):
     rows = store("read", id=dataset_id)
     if not rows or not store("summary", id=dataset_id):
         raise HTTPException(404, "Approved dataset required")
-    return analyze(rows, detail=True)
+    from drift import upload_monitor
+    return dict(analyze(rows, detail=True), monitoring=upload_monitor(rows))

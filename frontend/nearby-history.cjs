@@ -56,6 +56,14 @@ const local = base.includes("127.0.0.1");
       await page.locator(".qTable").waitFor();
       await choose.selectOption("a".repeat(64));
       await page.locator(".qMap").waitFor();
+      const drift = page.locator(".phase9Drift");
+      await drift
+        .getByRole("heading", { name: "Later measured outcomes" })
+        .waitFor();
+      assert.equal(
+        await drift.getByText("Insufficient data", { exact: true }).count(),
+        7,
+      );
       await page.getByLabel("View readings").selectOption("compare");
       await page.getByText("10 matches", { exact: true }).waitFor();
       await page.getByRole("button", { name: "Logout" }).click();
@@ -64,6 +72,7 @@ const local = base.includes("127.0.0.1");
       await choose.selectOption("a".repeat(64));
       await page.getByText(/Public summary only/).waitFor();
       assert.equal(await page.locator(".qMap").count(), 0);
+      assert.equal(await page.locator(".phase9Drift").count(), 0);
       assert.equal(await page.getByText(/Demo-9/).count(), 0);
       assert.deepEqual(unexpectedAuth, []);
       await page.close();
@@ -167,6 +176,33 @@ const local = base.includes("127.0.0.1");
         .waitFor();
       await page.locator(".reasons .effect").first().waitFor();
       await page.locator(".runHistory details").nth(1).waitFor();
+      await button("V5 · Calibrated").click();
+      await page
+        .getByRole("rowheader", { name: "XGBoost", exact: true })
+        .waitFor();
+      await button("Run research prediction").click();
+      await page.locator("form .v5Probability").waitFor();
+      assert.match(
+        await page.locator("form .v5Probability").innerText(),
+        /nitrate-v5.*[0-9.]+%/,
+      );
+      await page.locator(".reasons .effect").first().waitFor();
+      await page.locator(".runHistory details").nth(2).waitFor();
+      await button("Unseen stations").click();
+      await page.getByText(/276 pairs/).waitFor();
+      await page.getByText("Calibration by probability range").click();
+      await page
+        .getByRole("columnheader", { name: "Mean prediction" })
+        .waitFor();
+      await button("Drift · 2025").click();
+      assert.equal(
+        await page
+          .locator(".phase9Drift")
+          .getByText("Insufficient data", { exact: true })
+          .count(),
+        7,
+      );
+      await check();
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.locator(".runHistory details").nth(1).waitFor();
       await page.locator(".runHistory select").selectOption("TNGWOB10001");
@@ -185,9 +221,14 @@ const local = base.includes("127.0.0.1");
       await page.getByText("காரணிகளின் முக்கியத்துவம் · V3").waitFor();
       await page.getByText("பிந்தைய ஆண்டு மதிப்பீடு").waitFor();
       await check();
+      await button("V5 · அளவுத்திருத்திய நிகழ்தகவு").click();
+      await page
+        .getByRole("heading", { name: "மாதிரி ஒப்பீடும் சரிபார்ப்பும்" })
+        .waitFor();
+      await check();
       console.log(
         width,
-        "prediction history, explanations and validation passed",
+        "prediction history, calibration, drift and validation passed",
       );
       await ctx.close();
     }

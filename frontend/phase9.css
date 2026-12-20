@@ -1,0 +1,34 @@
+.phase9Scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0.875rem 0;
+}
+
+.phase9Scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.phase9Scroll th,
+.phase9Scroll td {
+  padding: 0.625rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid currentColor;
+  border-bottom-color: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.phase9Scroll td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.phase9Validation summary {
+  cursor: pointer;
+  padding-block: 0.5rem;
+}
+
+.phase9Status.high,
+.phase9Status.watch {
+  font-weight: 700;
+}

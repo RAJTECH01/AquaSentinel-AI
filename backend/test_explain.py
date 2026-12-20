@@ -39,7 +39,7 @@ class ModelChecks(unittest.TestCase):
                 total=info["baseline"]+sum(c["delta"] for c in contributions)
                 self.assertAlmostEqual(1/(1+math.exp(-total)),result["score"],places=12)
                 self.assertGreaterEqual(abs(contributions[0]["delta"]),abs(contributions[-1]["delta"]))
-            invalid=self.client.post("/api/predictions",json={"station":"TN","model":"v5"})
+            invalid=self.client.post("/api/predictions",json={"station":"TN","model":"v99"})
             self.assertEqual(invalid.status_code,422)
 
     def test_missing_branch(self):

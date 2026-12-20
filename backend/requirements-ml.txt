@@ -1,3 +1,4 @@
 scikit-learn==1.9.0
 numpy==1.26.4
 joblib==1.5.3
+xgboost==3.2.0

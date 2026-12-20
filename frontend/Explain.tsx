@@ -34,7 +34,8 @@ const labels: Record<string, [string, string]> = {
   ],
   ec_change: ["EC change", "EC மாற்றம்"],
 };
-const label = (key: string, t: boolean) => labels[key]?.[t ? 1 : 0] || key;
+export const label = (key: string, t: boolean) =>
+  labels[key]?.[t ? 1 : 0] || key;
 const pct = (p: number) => (100 * p).toFixed(2) + "%";
 const signed = (n: number) => (n > 0 ? "+" : "") + n.toFixed(3);
 type Change = { feature: string; value: number | null; delta: number };

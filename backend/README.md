@@ -100,3 +100,7 @@ Run python admin.py once to provision a random private key in ignored data/admin
 [Admin approval, notification delivery and recovery](OPERATIONS.md)
 
 [Phase 8 data quality, government coverage, standards and approved datasets](PHASE8.md)
+
+## Phase 9 nitrate calibration and monitoring
+
+See [Phase 9](PHASE9.md) for the XGBoost comparison, holdouts, drift checks and reproduction steps.

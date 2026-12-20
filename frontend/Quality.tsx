@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { ClipboardCheck, Activity, Database, MapPin } from "lucide-react";
 import "./quality.css";
+import { DriftPanel, type Drift } from "./PhaseNine";
 
 type Tr = (en: string, ta: string) => string;
 type Visit = {
@@ -44,6 +45,7 @@ export type Quality = {
   standard: string;
   minimum: number;
   parameters: Record<string, Param>;
+  monitoring?: Drift;
   visits?: Visit[];
   last_sample?: string;
   districts?: number;
@@ -545,6 +547,9 @@ export function QualityDashboard({
             </p>
           )}
           <QualityCounts report={report} t={t} />
+          {admin && report.monitoring && (
+            <DriftPanel stats={report.monitoring} tr={tr} />
+          )}
           {report.visits && <Explore key={source} report={report} t={t} />}
         </>
       )}

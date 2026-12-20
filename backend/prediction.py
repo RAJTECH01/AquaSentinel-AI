@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 from multi import FIELDS, get_rows
 from state_db import STATE
+from phase9 import ensemble, sigmoid
 
 router = APIRouter()
 ARTIFACT = Path(__file__).with_name("nitrate-v3.json")
@@ -45,7 +46,9 @@ def score(model, vector):
 
 @lru_cache
 def artifact(version="v3"):
-    path = ARTIFACT if version=="v3" else ARTIFACT.with_name("nitrate-v4.json")
+    if version not in ("v3", "v4", "v5"):
+        raise ValueError("Unknown model")
+    path = ARTIFACT.with_name(f"nitrate-{version}.json")
     if not path.exists():
         raise HTTPException(503, "Research model unavailable")
     data = json.loads(path.read_text())
@@ -55,13 +58,19 @@ def artifact(version="v3"):
 
 
 @router.get("/api/ml/validation")
-def validation():
-    return json.loads(ARTIFACT.with_name("evaluation-v4.json").read_text())
+def validation(model: Literal["v4", "v5"] = "v4"):
+    return json.loads(ARTIFACT.with_name(f"evaluation-{model}.json").read_text())
+
+
+@router.get("/api/ml/drift")
+def drift_report():
+    report = validation("v5")
+    return dict(version=report["version"], sha256=report["sha256"], windows=report["drift"])
 
 
 class Station(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    model: Literal["v3","v4"] = "v3"
+    model: Literal["v3","v4","v5"] = "v3"
     station: str = Field(min_length=1,max_length=100,pattern=r"\S")
 
 
@@ -74,11 +83,20 @@ def predict(body: Station):
         raise HTTPException(422, "Latest nitrate missing or conflicting")
     model = artifact(body.model)
     vector = features(rows)
-    if body.model=="v4":
+    if body.model in ("v4","v5"):
         vector = extended(vector,rows)
-    value = score(model,vector)
+    if body.model == "v5":
+        info = ensemble(model, vector)
+        value = sigmoid(info["raw_score"])
+        result = {"probability": value, "calibration": "Platt (2022-23 rolling predictions)"}
+        warning = "Retrospective calibrated estimate. No current water or safety assessment."
+    else:
+        info = explain(model,vector)
+        value = score(model,vector)
+        result = {}
+        warning = "Historical experiment, uncalibrated score. No current water or safety assessment."
     return dict(station=rows[-1]["station"], as_of=rows[-1]["date"], measured_no3=rows[-1]["NO3"],
-                explanation=explain(model,vector),version=model["version"], score=value, cutoff=model["cutoff"],
+                explanation=info,version=model["version"], score=value, cutoff=model["cutoff"],
                 predicted_exceedance=value>=model["cutoff"], research_only=True,
                 target="Next sampled visit NO3 > 45 mg/L (assumed units)",
-                warning="Historical experiment, uncalibrated score. No current water or safety assessment.")
+                warning=warning, **result)

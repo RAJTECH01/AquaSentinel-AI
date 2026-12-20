@@ -1,5 +1,7 @@
 # Nitrate research validation
 
+For calibrated V5, see [Phase 9](PHASE9.md). This page describes V3 and V4.
+
 POST /api/predictions accepts a station code and an optional model field (v3 or v4).
 V3 remains the default because it missed fewer exceedances on the later-year cohort.
 V4 is a research option with higher precision and fewer false positives. Both return

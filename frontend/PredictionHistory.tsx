@@ -183,7 +183,12 @@ export function PredictionHistory({
               <summary>
                 <b>{r.station}</b> ·{" "}
                 {new Date(r.runAt).toLocaleString(t ? "ta-IN" : "en-IN")} ·{" "}
-                {tr("Score", "மதிப்பெண்")} {r.score.toFixed(3)}
+                {r.version === "nitrate-v5"
+                  ? tr("Probability", "நிகழ்தகவு") +
+                    " " +
+                    (r.score * 100).toFixed(1) +
+                    "%"
+                  : tr("Score", "மதிப்பெண்") + " " + r.score.toFixed(3)}
               </summary>
               <p>
                 {tr(
@@ -200,7 +205,11 @@ export function PredictionHistory({
                   )}{" "}
                   {r.predicted_exceedance ? tr("Yes", "ஆம்") : tr("No", "இல்லை")}
                 </b>{" "}
-                · {tr("Cutoff", "வரம்பு")} {r.cutoff} · {r.version}
+                · {tr("Cutoff", "வரம்பு")}{" "}
+                {r.version === "nitrate-v5"
+                  ? (100 * r.cutoff).toFixed(0) + "%"
+                  : r.cutoff}{" "}
+                · {r.version}
               </p>
               <a href={"#/sources/" + encodeURIComponent(r.station)}>
                 {tr("View station measurements", "நிலைய அளவீடுகள்")} ↗
