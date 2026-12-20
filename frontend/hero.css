@@ -42,19 +42,19 @@
     transform: translateY(3%);
   }
 }
-.waterIllustration[data-playing="false"] :is(.drift, .waterDrop) {
-  animation-play-state: paused !important;
-}
-.waveControl {
-  position: absolute;
-  right: clamp(12px, 3vw, 48px);
-  bottom: 20px;
-  margin: 0;
-  padding: 12px;
-  border-radius: 50%;
-  background: #002941dc;
-  color: #eaffff;
-  border: 1px solid #94f9ff99;
+@media (prefers-reduced-motion: reduce) {
+  .waterIllustration .drift {
+    animation-duration: 36s !important;
+  }
+  .waterIllustration .drift:nth-of-type(2) {
+    animation-duration: 28s !important;
+  }
+  .waterIllustration .drift:nth-of-type(3) {
+    animation-duration: 22s !important;
+  }
+  .waterIllustration .waterDrop {
+    animation-duration: 12s !important;
+  }
 }
 @media (max-width: 850px) {
   .waterDrop {

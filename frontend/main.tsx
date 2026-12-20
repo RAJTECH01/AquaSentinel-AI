@@ -1,3 +1,4 @@
+import HeroWater from "./HeroWater";
 import { Published } from "./Review";
 import { Nearby, LocationBar, useLocation } from "./Nearby";
 import { Analytics, Monitoring } from "./Monitoring";
@@ -41,7 +42,6 @@ const icons = [
   Info,
   Lock,
 ];
-import HeroWater from "./HeroWater";
 const api =
   import.meta.env.VITE_API_BASE_URL ||
   "https://aquasentinel-rajtech01-api.onrender.com";
@@ -282,7 +282,7 @@ function App() {
   if (!page)
     return (
       <main>
-        <HeroWater tamil={t} />
+        <HeroWater />
         <header>
           {logo}
           <a href="#/about">{labels[10]}</a>

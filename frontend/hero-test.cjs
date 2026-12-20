@@ -30,22 +30,16 @@ async function testWaves(base) {
     };
     await moving();
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const play = page.getByRole("button", { name: "Play waves" });
-    await play.waitFor();
-    const state = () =>
-      wave.evaluate((el) => getComputedStyle(el).animationPlayState);
-    assert.equal(await state(), "paused");
-    await play.click();
+    await page.reload();
+    await wave.waitFor();
+    assert.equal(await page.locator(".waveControl").count(), 0);
     await moving();
-    await page.getByRole("button", { name: "Pause waves" }).click();
-    assert.equal(await state(), "paused");
     await page.setViewportSize({ width: 390, height: 844 });
-    await play.click();
     await moving();
     assert.equal(await page.evaluate(() => document.body.scrollWidth), 390);
     assert.deepEqual(errors, []);
     console.log(
-      "Laptop and mobile waves, reduced motion and playback controls passed without WebGL",
+      "Laptop and mobile waves autoplay without WebGL, including reduced motion",
     );
   } finally {
     await browser.close();

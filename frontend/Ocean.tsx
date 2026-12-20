@@ -1,7 +1,6 @@
 import React, { useRef, useEffect } from "react";
 import * as T from "three";
-export default function Ocean({ playing }: { playing: boolean }) {
-  const setMotion = useRef<((play: boolean) => void) | null>(null);
+export default function Ocean() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -63,7 +62,9 @@ export default function Ocean({ playing }: { playing: boolean }) {
     function move(e: PointerEvent) {
       mx = e.clientX / innerWidth - 0.5;
     }
-    let running = false;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let time = 0;
+    let lastFrame = 0;
     function size() {
       camera.aspect = el.clientWidth / el.clientHeight;
       camera.updateProjectionMatrix();
@@ -81,9 +82,13 @@ export default function Ocean({ playing }: { playing: boolean }) {
     window.addEventListener("pointermove", move);
     function draw(ms: number) {
       if (el.getBoundingClientRect().bottom < 0) return;
-      const t = ms * 0.001;
-      drop.position.y = 0.12 * Math.sin(t * 1.6);
-      drop.rotation.z = 0.13 * mx;
+      const gentle = motion.matches;
+      const elapsed = Math.min(100, Math.max(0, ms - lastFrame));
+      lastFrame = ms;
+      time += elapsed * (gentle ? 0.0004 : 0.001);
+      const t = time;
+      drop.position.y = (gentle ? 0.04 : 0.12) * Math.sin(t * 1.6);
+      drop.rotation.z = gentle ? 0 : 0.13 * mx;
       let a = plane.attributes.position;
       for (let i = 0; i < a.count; i++) {
         let x = a.getX(i),
@@ -109,18 +114,13 @@ export default function Ocean({ playing }: { playing: boolean }) {
       if (r.getContext().isContextLost()) return;
       draw(0);
       el.classList.add("webglReady");
-      if (running) r.setAnimationLoop(draw);
+      r.setAnimationLoop(draw);
     }
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restore);
     restore();
-    setMotion.current = (play) => {
-      running = play;
-      r.setAnimationLoop(play && !r.getContext().isContextLost() ? draw : null);
-    };
     return () => {
       r.setAnimationLoop(null);
-      setMotion.current = null;
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", restore);
       el.classList.remove("webglReady");
@@ -134,8 +134,5 @@ export default function Ocean({ playing }: { playing: boolean }) {
       r.domElement.remove();
     };
   }, []);
-  useEffect(() => {
-    setMotion.current?.(playing);
-  }, [playing]);
   return <div className="ocean" aria-hidden="true" ref={ref} />;
 }

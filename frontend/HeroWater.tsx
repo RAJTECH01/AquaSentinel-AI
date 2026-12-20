@@ -1,18 +1,13 @@
-import React, { useEffect, useState } from "react";
-import { Play, Pause } from "lucide-react";
+import React from "react";
 import "./hero.css";
 
 const Ocean = React.lazy(() =>
   import("./Ocean").catch(() => ({ default: () => <></> })),
 );
 
-function WaterIllustration({ playing }: { playing: boolean }) {
+function WaterIllustration() {
   return (
-    <div
-      className="ocean waterIllustration"
-      aria-hidden="true"
-      data-playing={playing}
-    >
+    <div className="ocean waterIllustration" aria-hidden="true">
       <svg className="tides" viewBox="0 0 1200 300" preserveAspectRatio="none">
         <defs>
           <linearGradient id="swell" x2="0" y2="1">
@@ -84,37 +79,13 @@ function WaterIllustration({ playing }: { playing: boolean }) {
   );
 }
 
-export default function HeroWater({ tamil }: { tamil: boolean }) {
-  const [motion] = useState(() =>
-    matchMedia("(prefers-reduced-motion: reduce)"),
-  );
-  const [playing, setPlaying] = useState(() => !motion.matches);
-  useEffect(() => {
-    const update = () => setPlaying(!motion.matches);
-    motion.addEventListener("change", update);
-    return () => motion.removeEventListener("change", update);
-  }, [motion]);
-  const label = playing
-    ? tamil
-      ? "அலை அசைவை நிறுத்து"
-      : "Pause waves"
-    : tamil
-      ? "அலை அசைவைத் தொடங்கு"
-      : "Play waves";
+export default function HeroWater() {
   return (
     <>
       <React.Suspense fallback={null}>
-        <Ocean playing={playing} />
+        <Ocean />
       </React.Suspense>
-      <WaterIllustration playing={playing} />
-      <button
-        className="waveControl"
-        aria-label={label}
-        title={label}
-        onClick={() => setPlaying(!playing)}
-      >
-        {playing ? <Pause size={18} /> : <Play size={18} />}
-      </button>
+      <WaterIllustration />
     </>
   );
 }
