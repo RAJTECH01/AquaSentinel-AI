@@ -104,3 +104,7 @@ Run python admin.py once to provision a random private key in ignored data/admin
 ## Phase 9 nitrate calibration and monitoring
 
 See [Phase 9](PHASE9.md) for the XGBoost comparison, holdouts, drift checks and reproduction steps.
+
+## Phase 10 external validation and monitoring
+
+See [Phase 10](PHASE10.md) for the CGWB cohort, scheduled drift checks and email workflow.

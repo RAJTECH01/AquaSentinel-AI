@@ -56,6 +56,9 @@ const local = base.includes("127.0.0.1");
       await page.locator(".qTable").waitFor();
       await choose.selectOption("a".repeat(64));
       await page.locator(".qMap").waitFor();
+      await page
+        .getByText(/Automatically checked.*No drift email triggered/)
+        .waitFor();
       const drift = page.locator(".phase9Drift");
       await drift
         .getByRole("heading", { name: "Later measured outcomes" })
@@ -177,6 +180,11 @@ const local = base.includes("127.0.0.1");
       await page.locator(".reasons .effect").first().waitFor();
       await page.locator(".runHistory details").nth(1).waitFor();
       await button("V5 · Calibrated").click();
+      const external = page.locator(".phase10External");
+      await external
+        .getByRole("heading", { name: "CGWB external validation" })
+        .waitFor();
+      await external.getByText(/158 matched locations/).waitFor();
       await page
         .getByRole("rowheader", { name: "XGBoost", exact: true })
         .waitFor();

@@ -46,6 +46,10 @@ export type Quality = {
   minimum: number;
   parameters: Record<string, Param>;
   monitoring?: Drift;
+  automatic?: {
+    checked_at: string;
+    email: "accepted" | "queued" | "not_queued";
+  } | null;
   visits?: Visit[];
   last_sample?: string;
   districts?: number;
@@ -547,6 +551,33 @@ export function QualityDashboard({
             </p>
           )}
           <QualityCounts report={report} t={t} />
+          {admin && report.source === "upload" && report.monitoring && (
+            <p>
+              {report.automatic
+                ? tr("Automatically checked", "தானாகச் சரிபார்க்கப்பட்டது") +
+                  " · " +
+                  new Date(report.automatic.checked_at).toLocaleString(
+                    t ? "ta-IN" : "en-IN",
+                    { timeZone: "Asia/Kolkata", timeZoneName: "short" },
+                  ) +
+                  " · " +
+                  {
+                    accepted: tr(
+                      "Email accepted by provider",
+                      "மின்னஞ்சல் சேவை ஏற்றுக்கொண்டது",
+                    ),
+                    queued: tr("Email queued", "மின்னஞ்சல் வரிசையில் உள்ளது"),
+                    not_queued: tr(
+                      "No drift email triggered",
+                      "பகிர்வு மாற்ற மின்னஞ்சல் தூண்டப்படவில்லை",
+                    ),
+                  }[report.automatic.email]
+                : tr(
+                    "Automatic drift check pending",
+                    "தானியங்கிப் பகிர்வு மாற்றச் சரிபார்ப்பு நிலுவையில் உள்ளது",
+                  )}
+            </p>
+          )}
           {admin && report.monitoring && (
             <DriftPanel stats={report.monitoring} tr={tr} />
           )}

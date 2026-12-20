@@ -10,6 +10,7 @@ export type Drift = {
   minimum: number;
   reference_n: number;
   reference_year: number;
+  window_year?: number;
   thresholds: { watch: number; high: number };
   features: Record<
     string,
@@ -35,6 +36,18 @@ type Metrics = {
   ece: number;
   bins: { bin: number; n: number; mean: number; observed: number }[];
 };
+type ExternalReport = {
+  source_url: string;
+  origin: string;
+  outcome: string;
+  n: number;
+  positives: number;
+  districts: number;
+  model: Pick<Metrics, "recall" | "precision" | "f1" | "brier" | "ece"> & {
+    f1_ci: number[];
+  };
+  previous_status: Pick<Metrics, "recall" | "precision" | "f1" | "brier">;
+};
 type Cohort = { n: number; positives: number; models: Record<Model, Metrics> };
 const cohorts = ["temporal", "station_disjoint", "followup"] as const;
 const models = ["hist", "xgboost", "raw", "v5"] as const;
@@ -57,7 +70,10 @@ export function DriftPanel({ stats, tr }: { stats: Drift; tr: Translator }) {
   const outcomes = stats.later_outcomes;
   return (
     <section className="monitorBox phase9Drift">
-      <h3>{tr("Model drift", "மாதிரி தரவுப் பகிர்வு மாற்றம்")}</h3>
+      <h3>
+        {tr("Model drift", "மாதிரி தரவுப் பகிர்வு மாற்றம்")}
+        {stats.window_year ? " · " + stats.window_year : ""}
+      </h3>
       <p>
         {count(stats.n)} {tr("stations", "நிலையங்கள்")} · {stats.reference_year}{" "}
         {tr("reference", "அடிப்படை")} · {count(stats.reference_n)}{" "}
@@ -135,12 +151,111 @@ export function DriftPanel({ stats, tr }: { stats: Drift; tr: Translator }) {
   );
 }
 
+function ExternalValidation({
+  call,
+  tr,
+}: {
+  call: (path: string) => Promise<Report | ExternalReport>;
+  tr: Translator;
+}) {
+  const [report, setReport] = useState<ExternalReport>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let current = true;
+    call("ml/external-validation")
+      .then((value) => {
+        if (current) setReport(value as ExternalReport);
+      })
+      .catch(() => {
+        if (current) setFailed(true);
+      });
+    return () => {
+      current = false;
+    };
+  }, [call]);
+  return (
+    <section className="monitorBox phase10External">
+      <h3>{tr("CGWB external validation", "CGWB வெளிப்புறச் சரிபார்ப்பு")}</h3>
+      {failed && (
+        <p role="status">
+          {tr(
+            "External results unavailable.",
+            "வெளிப்புற முடிவுகள் கிடைக்கவில்லை.",
+          )}
+        </p>
+      )}
+      {!report && !failed && (
+        <p role="status">{tr("Loading…", "ஏற்றப்படுகிறது…")}</p>
+      )}
+      {report && (
+        <>
+          <p>
+            {tr("May 2023 → May 2024", "மே 2023 → மே 2024")} · {count(report.n)}{" "}
+            {tr("matched locations", "பொருந்திய நிலையங்கள்")} · {report.districts}{" "}
+            {tr("districts", "மாவட்டங்கள்")} · {report.positives}{" "}
+            {tr("exceedances", "வரம்பு மீறல்கள்")}
+          </p>
+          <div
+            className="phase9Scroll"
+            tabIndex={0}
+            aria-label={tr("External metrics", "வெளிப்புறச் செயல்திறன் அளவுகள்")}
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{tr("Model", "மாதிரி")}</th>
+                  <th scope="col">F1</th>
+                  <th scope="col">{tr("Recall", "கண்டறிதல் விகிதம்")}</th>
+                  <th scope="col">{tr("Precision", "துல்லியம்")}</th>
+                  <th scope="col">Brier</th>
+                  <th scope="col">ECE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">V5</th>
+                  <td>{percent(report.model.f1)}</td>
+                  <td>{percent(report.model.recall)}</td>
+                  <td>{percent(report.model.precision)}</td>
+                  <td>{report.model.brier.toFixed(4)}</td>
+                  <td>{percent(report.model.ece)}</td>
+                </tr>
+                <tr>
+                  <th scope="row">
+                    {tr("Previous nitrate status", "முந்தைய நைட்ரேட் நிலை")}
+                  </th>
+                  <td>{percent(report.previous_status.f1)}</td>
+                  <td>{percent(report.previous_status.recall)}</td>
+                  <td>{percent(report.previous_status.precision)}</td>
+                  <td>{report.previous_status.brier.toFixed(4)}</td>
+                  <td>—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            {tr("V5 F1 95% interval", "V5 F1 95% இடைவெளி")}{" "}
+            {report.model.f1_ci.map(percent).join("–")}.{" "}
+            {tr(
+              "The annual CGWB comparison uses one prior sample and matched Tamil Nadu locations. Exact collection dates and 2023 dissolved solids were unavailable.",
+              "தமிழ்நாட்டின் பொருந்திய நிலையங்களுக்கு ஒரு முந்தைய மாதிரியுடன் CGWB ஆண்டு ஒப்பீடு செய்யப்பட்டது. சரியான மாதிரித் தேதிகளும் 2023 கரைந்த திடப்பொருள் அளவும் கிடைக்கவில்லை.",
+            )}
+          </p>
+          <a href={report.source_url} target="_blank" rel="noreferrer">
+            {tr("CGWB source data", "CGWB மூலத் தரவு")} ↗
+          </a>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function PhaseNine({
   t,
   call,
 }: {
   t: boolean;
-  call: (path: string) => Promise<Report>;
+  call: (path: string) => Promise<Report | ExternalReport>;
 }) {
   const tr: Translator = (en, ta) => (t ? ta : en);
   const [report, setReport] = useState<Report>();
@@ -151,7 +266,7 @@ export function PhaseNine({
     let current = true;
     call("ml/validation?model=v5")
       .then((data) => {
-        if (current) setReport(data);
+        if (current) setReport(data as Report);
       })
       .catch(() => {
         if (current) setFailed(true);
@@ -303,6 +418,7 @@ export function PhaseNine({
           </div>
         </details>
       </section>
+      <ExternalValidation tr={tr} call={call} />
       <section className="monitorBox importance">
         <h3>{tr("Feature importance", "காரணிகளின் முக்கியத்துவம்")} · V5</h3>
         <p>

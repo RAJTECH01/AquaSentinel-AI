@@ -12,6 +12,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 
 from feasibility import assess
+from cloud import configured
 from cloud import with_acknowledgements
 from storage import DATA, queue, seed, snapshot
 
@@ -19,7 +20,7 @@ from storage import DATA, queue, seed, snapshot
 @asynccontextmanager
 async def lifespan(app):
     seed(json.loads((DATA / "pilot.json").read_text(encoding="utf8")))
-    task = asyncio.create_task(worker()) if enabled() else None
+    task = asyncio.create_task(worker()) if configured() or enabled() else None
     try:
         yield
     finally:

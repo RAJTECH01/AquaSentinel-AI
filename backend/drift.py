@@ -47,7 +47,7 @@ def compare_distribution(baseline, rows, keys=UNITS):
                 thresholds=dict(watch=.10, high=.25),
                 warning="PSI is a distribution check. Sampling mix and missingness can shift it.")
 
-def upload_monitor(rows):
+def upload_monitor(rows, *, recent_window=False):
     """Admin-only batch diagnostics. Never fit a model or pool histories across uploads."""
     from prediction import artifact, features
     from explain import extended
@@ -71,10 +71,12 @@ def upload_monitor(rows):
         except (OverflowError, ValueError):
             return None
 
+    year = max(row["date"][:4] for row in rows) if recent_window else None
     batch, outcomes = [], []
     for history in grouped.values():
         history.sort(key=lambda r: r["date"])
-        batch.append(dict(history[-1], score=estimate(history)))
+        if year is None or history[-1]["date"].startswith(year):
+            batch.append(dict(history[-1], score=estimate(history)))
         # Only the first target later than the entire published source is eligible.
         # Assess the preceding visit without using the later measurement as a feature.
         for i in range(1,len(history)):
@@ -88,6 +90,8 @@ def upload_monitor(rows):
                     outcomes.append((probability, int(target["NO3"] > 45)))
             break
     stats = compare_distribution(base, batch, [*UNITS,"score"])
+    if year is not None:
+        stats["window_year"] = int(year)
     n = len(outcomes)
     positives = sum(y for p,y in outcomes)
     eligible = n >= MIN_SIZE and 0 < positives < n

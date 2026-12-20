@@ -10,7 +10,8 @@ from urllib.request import Request, urlopen
 from fastapi import APIRouter, Depends, HTTPException
 
 from admin import require_admin
-from cloud import store
+from cloud import configured, store
+from drift_jobs import sweep
 
 router = APIRouter(prefix="/api/admin/notifications",dependencies=[Depends(require_admin)])
 log = logging.getLogger("aquasentinel.mail")
@@ -39,12 +40,37 @@ def deliver(subject, text, key):
         raise HTTPException(502,"Email provider did not confirm acceptance") from None
 
 
+def drift_message(event):
+    saved = store("drift_run", id=event["dataset"], event=event["id"])
+    if not saved:
+        return None
+    report = saved["report"]
+    labels = {"score": "V5 probability", "NO3": "Nitrate", "chloride": "Chloride",
+              "fluoride": "Fluoride"}
+    readings = ", ".join(
+        f"{labels.get(name, name)} (PSI {report['features'][name]['psi']:.3f})"
+        for name in report["high"]
+    )
+    return ("V5 model drift detected",
+            f"Approved dataset {event['dataset'][:12]} · {report['window_year']} · "
+            f"{report['n']} stations.\nHigh drift against {report['reference_year']}: {readings}."
+            "\n\nReview sensor units, sampling coverage and missing values in the admin Quality view. "
+            "PSI measures changes in data distribution."
+            "\nhttps://aquasentinel-rajtech01.onrender.com/#/dashboard/quality")
+
+
 def drain():
     if not enabled():
         return
     for event in store("claim"):
         try:
             kind = event["kind"]
+            if kind=="model_drift":
+                message = drift_message(event)
+                if message:
+                    deliver(*message, f"aqua-drift-{event['id']}-{event['dataset']}")
+                    store("delivered",event=event["id"])
+                continue
             subject = {"pending":"New upload awaiting review","approved":"Dataset approved",
                        "rejected":"Dataset rejected or withdrawn"}[kind]
             detail = f"Dataset {event['dataset'][:12]} · {event['samples']} samples."
@@ -64,6 +90,8 @@ async def worker():
     while True:
         wake.clear()
         try:
+            if configured():
+                await asyncio.to_thread(sweep)
             await asyncio.to_thread(drain)
         except Exception:
             log.warning("Unable to process email queue. Retrying later.")

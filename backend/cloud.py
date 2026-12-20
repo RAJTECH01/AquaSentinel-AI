@@ -56,13 +56,55 @@ def local(op, payload):
             row = db.execute("SELECT summary FROM reviews WHERE status='approved' AND id=?",
                              (payload["id"],)).fetchone()
             return json.loads(row[0]) if row else []
+        db.execute("""CREATE TABLE IF NOT EXISTS drift_runs(
+                    dataset TEXT REFERENCES imports(id), version TEXT,
+                    checked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    report TEXT NOT NULL, alert_event INTEGER REFERENCES events(id),
+                    PRIMARY KEY(dataset,version))""")
+        if op=="drift_pending":
+            return [dict(r) for r in db.execute("""SELECT i.id,r.reviewed_at
+                FROM imports i JOIN reviews r ON r.id=i.id AND r.status='approved'
+                LEFT JOIN drift_runs d ON d.dataset=i.id AND d.version=?
+                WHERE d.dataset IS NULL ORDER BY r.reviewed_at,i.id LIMIT 2""", (payload["version"],))]
+        if op=="drift_run":
+            by_event = "event" in payload
+            condition = "d.alert_event=?" if by_event else "d.version=?"
+            value = payload["event"] if by_event else payload["version"]
+            row = db.execute(f"""SELECT d.report,strftime('%Y-%m-%dT%H:%M:%SZ',d.checked_at) checked_at,
+                    CASE WHEN e.sent_at IS NOT NULL THEN 'accepted'
+                         WHEN e.id IS NOT NULL THEN 'queued' ELSE 'not_queued' END email
+                FROM drift_runs d JOIN reviews r ON r.id=d.dataset AND r.status='approved'
+                LEFT JOIN events e ON e.id=d.alert_event WHERE d.dataset=? AND {condition}""",
+                             (payload["id"],value)).fetchone()
+            return dict(report=json.loads(row["report"]), checked_at=row["checked_at"],
+                        email=row["email"]) if row else []
+        if op=="drift_record":
+            db.execute("BEGIN IMMEDIATE")
+            eligible = db.execute("""SELECT 1 FROM reviews WHERE id=? AND status='approved'
+                               AND reviewed_at=?""", (payload["id"],payload["reviewed_at"])).fetchone()
+            if not eligible:
+                return {"recorded":False}
+            report=payload["report"]
+            inserted=db.execute("""INSERT OR IGNORE INTO drift_runs(dataset,version,report)
+                                   VALUES(?,?,?)""", (payload["id"],payload["version"],json.dumps(report)))
+            if not inserted.rowcount:
+                return {"recorded":False}
+            if report["high"]:
+                event=db.execute("""INSERT INTO events(dataset,kind,samples) VALUES(?,'model_drift',?)""",
+                                 (payload["id"],report["n"]))
+                db.execute("UPDATE drift_runs SET alert_event=? WHERE dataset=? AND version=?",
+                           (event.lastrowid,payload["id"],payload["version"]))
+            return {"recorded":True}
         if op=="mail_counts":
-            return dict(db.execute("""SELECT count(*)-count(sent_at) pending,count(sent_at) sent,
+            return dict(db.execute("""SELECT count(CASE WHEN sent_at IS NULL AND (kind<>'model_drift'
+                           OR exists(SELECT 1 FROM reviews WHERE id=dataset AND status='approved'))
+                           THEN 1 END) pending,count(sent_at) sent,
                            max(sent_at) last_sent FROM events""").fetchone())
         if op=="claim":
             db.execute("BEGIN IMMEDIATE")
             rows = list(db.execute("""SELECT * FROM events WHERE sent_at IS NULL AND
-                       retry_after<=CURRENT_TIMESTAMP ORDER BY id LIMIT 5"""))
+                       retry_after<=CURRENT_TIMESTAMP AND (kind<>'model_drift' OR exists(
+                       SELECT 1 FROM reviews WHERE id=dataset AND status='approved')) ORDER BY id LIMIT 5"""))
             db.executemany("""UPDATE events SET attempts=attempts+1,
                              retry_after=datetime('now','+5 minutes') WHERE id=?""",[(r["id"],) for r in rows])
             return [dict(r) for r in rows]

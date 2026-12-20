@@ -1,0 +1,57 @@
+name: Model drift monitor
+on:
+  schedule:
+    - cron: '17 0,6,12,18 * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows: [AquaSentinel CI]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: aqua-model-drift
+  cancel-in-progress: false
+
+jobs:
+  verify-monitor:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - name: Wake Render and verify a recent monitor cycle
+        env:
+          EXPECTED_REVISION: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          python3 - <<'PY'
+          from datetime import datetime, timezone
+          import json
+          import os
+          import time
+          from urllib.request import urlopen
+
+          base = "https://aquasentinel-rajtech01-api.onrender.com"
+          revision = os.environ.get("EXPECTED_REVISION", "")[:12]
+          deadline = time.monotonic() + 430
+
+          def read(path):
+              with urlopen(base + path, timeout=60) as response:
+                  return json.load(response)
+
+          while time.monotonic() < deadline:
+              try:
+                  health = read("/healthz")
+                  if health["status"] == "ok" and (not revision or health["revision"] == revision):
+                      monitor = read("/api/ml/drift")["automatic"]
+                      if monitor["status"] == "ok":
+                          checked = datetime.fromisoformat(monitor["last_checked_at"])
+                          if 0 <= (datetime.now(timezone.utc) - checked).total_seconds() <= 180:
+                              print(f"Render {health['revision']} completed a drift cycle at {checked.isoformat()}")
+                              break
+              except (OSError, ValueError, KeyError, TypeError):
+                  pass
+              time.sleep(17)
+          else:
+              raise SystemExit("Render did not report a recent successful drift cycle.")
+          PY

@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 from admin import require_admin
 from assessment import classify, VERSION
 from cloud import store
+from drift_jobs import VERSION as MONITOR_VERSION
 from multi import DATA, UNITS
 from quality import analyze
 from fastapi.responses import FileResponse
@@ -91,4 +92,7 @@ def approved_analysis(dataset_id: str):
     if not rows or not store("summary", id=dataset_id):
         raise HTTPException(404, "Approved dataset required")
     from drift import upload_monitor
-    return dict(analyze(rows, detail=True), monitoring=upload_monitor(rows))
+    saved = store("drift_run", id=dataset_id, version=MONITOR_VERSION)
+    report = saved["report"] if saved else upload_monitor(rows)
+    return dict(analyze(rows, detail=True), monitoring=report,
+                automatic=dict(checked_at=saved["checked_at"], email=saved["email"]) if saved else None)

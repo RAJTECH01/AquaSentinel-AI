@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from multi import FIELDS, get_rows
 from state_db import STATE
 from phase9 import ensemble, sigmoid
+from drift_jobs import heartbeat
 
 router = APIRouter()
 ARTIFACT = Path(__file__).with_name("nitrate-v3.json")
@@ -62,10 +63,15 @@ def validation(model: Literal["v4", "v5"] = "v4"):
     return json.loads(ARTIFACT.with_name(f"evaluation-{model}.json").read_text())
 
 
+@router.get("/api/ml/external-validation")
+def external_validation():
+    return json.loads(ARTIFACT.with_name("external-v5.json").read_text())
+
+
 @router.get("/api/ml/drift")
 def drift_report():
     report = validation("v5")
-    return dict(version=report["version"], sha256=report["sha256"], windows=report["drift"])
+    return dict(version=report["version"], sha256=report["sha256"], windows=report["drift"], automatic=heartbeat())
 
 
 class Station(BaseModel):

@@ -1,0 +1,97 @@
+{
+  "source": "Central Ground Water Board (CGWB)",
+  "source_url": "https://cgwb.gov.in/en/ground-water-quality",
+  "version": "nitrate-v5",
+  "artifact_sha256": "d025374b1581b109e7123291866ccb1245a2657bef6790139c836aa3e85918dc",
+  "datasets": {
+    "2023": {
+      "url": "https://cgwb.gov.in/sites/default/files/inline-files/final_nhs-wq_pre_2023_compressed.pdf",
+      "sha256": "0225197703aded0b02d07fb37a8e6e146497bf499fc09cc50c55a618398c354a",
+      "pages": [
+        79,
+        94
+      ]
+    },
+    "2024": {
+      "url": "https://cgwb.gov.in/sites/default/files/inline-files/CGWB_GWQ_2024.pdf",
+      "sha256": "38a7410e93148ffc84dd9f7e3a01271aa19b28a7bcfd01451c3cbd661f428b5b",
+      "pages": [
+        56,
+        65
+      ]
+    }
+  },
+  "origin": "May 2023",
+  "outcome": "May 2024",
+  "n": 158,
+  "positives": 69,
+  "districts": 24,
+  "cutoff": 0.33,
+  "model": {
+    "precision": 0.57,
+    "recall": 0.8260869565217391,
+    "f1": 0.6745562130177515,
+    "average_precision": 0.6430150323215849,
+    "brier": 0.21498755137893355,
+    "confusion": [
+      [
+        46,
+        43
+      ],
+      [
+        12,
+        57
+      ]
+    ],
+    "ece": 0.04695796719887639,
+    "f1_ci": [
+      0.5853420969274628,
+      0.75
+    ],
+    "mean_probability": 0.4306838778844609
+  },
+  "previous_status": {
+    "precision": 0.5555555555555556,
+    "recall": 0.5072463768115942,
+    "f1": 0.5303030303030303,
+    "average_precision": 0.4969934160908294,
+    "brier": 0.3924050632911392,
+    "confusion": [
+      [
+        61,
+        28
+      ],
+      [
+        34,
+        35
+      ]
+    ]
+  },
+  "paired_f1_delta_ci": [
+    0.058658468448579824,
+    0.2388147291091628
+  ],
+  "audit": {
+    "extraction": {
+      "2023": {
+        "tamil_nadu_rows": 916,
+        "missing_censored_or_zero_nitrate": 3,
+        "unparsed": 4,
+        "usable": 909
+      },
+      "2024": {
+        "tamil_nadu_rows": 306,
+        "usable": 306
+      }
+    },
+    "pairing": {
+      "location_label_mismatch": 43,
+      "no_unique_target_nearby": 699,
+      "matched": 158,
+      "near_state_training_location": 3,
+      "ambiguous_origin": 6
+    }
+  },
+  "match_metres": 100,
+  "training_buffer_metres": 100
+}

@@ -16,6 +16,7 @@ import json
 import cloud
 import review
 from quality import analyze
+from drift_jobs import sweep
 import intelligence
 import prediction
 import reports
@@ -70,6 +71,7 @@ if __name__=="__main__":
         cloud.store("import", id=digest, filename="demo.csv", rows=rows)
         cloud.store("review", id=digest, status="approved", expected="pending",
                     summary=review.summary(rows), exceedances=1)
+        assert sweep() == 1
         app.mount("/",StaticFiles(directory=frontend/"dist",html=True))
         port=5196
         server=uvicorn.Server(uvicorn.Config(app,host="127.0.0.1",port=port,lifespan="off"))
