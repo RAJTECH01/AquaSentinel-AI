@@ -35,6 +35,25 @@ async function testWaves(base) {
         initial,
       );
     };
+    const assertActionSpacing = async () => {
+      const actions = page.locator(".hero-actions");
+      const dashboard = await actions
+        .locator('a[href="#/dashboard"]')
+        .boundingBox();
+      const map = await actions.locator('a[href="#/map"]').boundingBox();
+      assert.ok(dashboard && map);
+      const horizontal = map.x - (dashboard.x + dashboard.width);
+      const vertical = map.y - (dashboard.y + dashboard.height);
+      assert.ok(
+        horizontal >= 19 || vertical >= 11,
+        "The hero links need a visible gap",
+      );
+      assert.ok(
+        map.x + map.width <= page.viewportSize().width,
+        "The map link must fit",
+      );
+    };
+    await assertActionSpacing();
     await moving();
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload({ waitUntil: "networkidle" });
@@ -44,6 +63,12 @@ async function testWaves(base) {
     await page.setViewportSize({ width: 390, height: 844 });
     await moving();
     assert.equal(await page.evaluate(() => document.body.scrollWidth), 390);
+    await assertActionSpacing();
+    await page.setViewportSize({ width: 320, height: 667 });
+    await assertActionSpacing();
+    await page.getByRole("button", { name: "தமிழ்" }).click();
+    await assertActionSpacing();
+    await page.getByRole("button", { name: "English" }).click();
     await page.setViewportSize({ width: 375, height: 667 });
     await moving();
     const drop = await page.locator(".waterDrop").boundingBox();

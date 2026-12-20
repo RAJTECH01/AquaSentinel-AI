@@ -122,10 +122,14 @@ function App() {
               ? "நிலத்தடி நீர் தரம் மற்றும் வரலாற்றுப் பதிவுகளை ஆராயுங்கள்."
               : "Explore groundwater quality across Tamil Nadu. Compare monitoring stations and see how water chemistry changes over time."}
           </p>
-          <a className="cta" href="#/dashboard">
-            {labels[0]} <ArrowRight />
-          </a>
-          　<a href="#/map">{labels[1]} ↗</a>
+          <div className="hero-actions">
+            <a className="cta" href="#/dashboard">
+              {labels[0]} <ArrowRight />
+            </a>
+            <a className="hero-map-link" href="#/map">
+              {labels[1]} <span aria-hidden="true">↗</span>
+            </a>
+          </div>
         </article>
       </main>
     );

@@ -71,6 +71,21 @@ article p {
   max-width: 455px;
   margin-bottom: 34px;
 }
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.hero-actions .cta {
+  margin: 0;
+}
+.hero-map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
 button,
 input,
 select,
