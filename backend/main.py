@@ -39,7 +39,7 @@ class RequestLimit:
 
     async def __call__(self, scope, receive, send):
         if (scope["type"] != "http" or scope["method"] != "POST"
-                or scope["path"] == "/api/admin/datasets"):
+                or scope["path"] in ("/api/admin/datasets", "/api/admin/borewells/extract")):
             # CSV has its own streaming limit in datasets.upload.
             return await self.app(scope, receive, send)
         limit = 32 * 1024
@@ -62,7 +62,7 @@ class RequestLimit:
         await self.app(scope, bounded_receive, send)
 
 
-app = FastAPI(title="AquaSentinel historical monitoring", lifespan=lifespan)
+app = FastAPI(title="AquaSentinel: Intelligent Borewell Assessment and Source Comparison", lifespan=lifespan)
 app.add_middleware(RequestLimit)
 app.add_middleware(GZipMiddleware,minimum_size=1500,compresslevel=4)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173","https://aquasentinel-rajtech01.onrender.com"],allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"])
@@ -199,6 +199,10 @@ app.include_router(dataset_router)
 app.include_router(prediction_router)
 app.include_router(admin_router)
 app.include_router(report_router)
+
+from borewell import router as borewell_router
+import report_agent  # Register explanation routes before including the shared router.
+app.include_router(borewell_router)
 
 from quality_reports import router as quality_report_router
 app.include_router(quality_report_router)

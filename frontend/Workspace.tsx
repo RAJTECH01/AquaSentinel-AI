@@ -1,4 +1,5 @@
 import { PublicEvidence } from "./PublicEvidence";
+import { BorewellAgent } from "./BorewellAgent";
 import { QualityDashboard } from "./Quality";
 import { Published } from "./Review";
 import { Nearby, LocationBar, useLocation } from "./Nearby";
@@ -39,6 +40,7 @@ const icons = [
   Settings,
   Info,
   Lock,
+  BrainCircuit,
 ];
 const api =
   import.meta.env.VITE_API_BASE_URL ||
@@ -666,6 +668,7 @@ export default function Workspace({
             </p>
           </>
         )}
+        {idx === 12 && <BorewellAgent t={t} token={token} api={api} />}
         {idx === 7 && <Datasets t={t} call={call} token={token} api={api} />}
         {idx === 4 && (
           <>

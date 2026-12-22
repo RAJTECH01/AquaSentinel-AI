@@ -28,6 +28,7 @@ const tabs = [
   "settings",
   "about",
   "login",
+  "borewells",
 ];
 const en = [
   "Dashboard",
@@ -42,6 +43,7 @@ const en = [
   "Settings",
   "About",
   "Admin",
+  "Borewell assistant",
 ];
 const ta = [
   "கண்ணோட்டம்",
@@ -56,6 +58,7 @@ const ta = [
   "அமைப்புகள்",
   "திட்டம்",
   "நிர்வாகி",
+  "கிணறு உதவியாளர்",
 ];
 
 function App() {
@@ -76,7 +79,9 @@ function App() {
   }, []);
   useEffect(() => {
     document.documentElement.lang = t ? "ta" : "en";
-    document.title = (labels[idx] || "AquaSentinel") + " · AquaSentinel AI";
+    document.title =
+      (labels[idx] || "Intelligent Borewell Assessment and Source Comparison") +
+      " · AquaSentinel";
   }, [idx, t]);
 
   const toggle = (

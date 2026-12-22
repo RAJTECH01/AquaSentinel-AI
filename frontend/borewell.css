@@ -1,0 +1,97 @@
+.borewell {
+  max-width: 1100px;
+  min-width: 0;
+}
+.borewell fieldset {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border: 1px solid #7895a4;
+  border-radius: 16px;
+  min-width: 0;
+}
+.borewell legend {
+  padding: 0 0.5rem;
+  font-weight: 700;
+}
+.borewell label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.borewell input,
+.borewell select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.borewell-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.borewell-form label {
+  flex: 1 1 200px;
+}
+.borewell-readings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0;
+}
+.borewell-reading {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.5rem;
+}
+.borewell .borewell-check {
+  flex-direction: row;
+  align-items: start;
+  margin: 1rem 0;
+}
+.borewell-check input {
+  width: auto;
+  flex-shrink: 0;
+  margin-top: 0.25rem;
+}
+.borewell-history {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.borewell-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.borewell table {
+  min-width: 650px;
+  width: 100%;
+}
+.borewell pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 250px;
+  overflow: auto;
+}
+.borewell-note {
+  border-left: 3px solid #00b5cb;
+  padding-left: 1rem;
+}
+.borewell button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.borewell [role="alert"] {
+  padding: 0.75rem;
+  border: 2px solid currentColor;
+}
+@media (max-width: 720px) {
+  .borewell-readings {
+    grid-template-columns: 1fr;
+  }
+  .borewell fieldset {
+    padding: 0.75rem;
+  }
+}

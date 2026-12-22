@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 import json
 import cloud
+import borewell_store
 import review
 from quality import analyze
 from drift_jobs import sweep
@@ -59,6 +60,7 @@ if __name__=="__main__":
         precompute.STATE=path
         precompute.prepare()
         cloud.LOCAL = Path(tmp)/"imports.db"
+        borewell_store.LOCAL = Path(tmp)/"borewells.db"
         review.DATA = Path(tmp)
         rows = [dict(station=f"Demo-{i}", date="2024-01-01", latitude=12, longitude=78+i*.01,
                      EC=600, pH=7, TDS=200, NO3=100 if i==9 else i, chloride=20, fluoride=.5)
@@ -86,6 +88,9 @@ if __name__=="__main__":
                 raise RuntimeError("Test server did not start")
             subprocess.run(["node","nearby-history.cjs",f"http://127.0.0.1:{port}"],
                            check=True,cwd=frontend,timeout=180,
+                           env=dict(os.environ, AQUA_FIXTURE_LOGIN=fixture_key))
+            subprocess.run(["node","borewell-test.cjs",f"http://127.0.0.1:{port}"],
+                           check=True,cwd=frontend,timeout=120,
                            env=dict(os.environ, AQUA_FIXTURE_LOGIN=fixture_key))
         finally:
             server.should_exit=True
