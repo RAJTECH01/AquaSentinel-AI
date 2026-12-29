@@ -1,0 +1,5 @@
+# Optional offline dependencies, in addition to backend ML requirements.
+tabicl==2.2.1
+tabpfn==10.5.0
+torch==2.12.1
+psutil==7.2.2

@@ -1,0 +1,22 @@
+{
+  "protocol": "CPU feasibility, known external cohort; not a new blind holdout",
+  "seed": 42,
+  "context": 1000,
+  "validation": 256,
+  "external": 158,
+  "train_target_years": [
+    2020,
+    2021,
+    2022
+  ],
+  "validation_target_year": 2023,
+  "training_index_sha256": "20ebdb0ef1ffe03a69288abd36efd122225a20b789d1a2072562d0c4b33a6062",
+  "v5_training_context": "Frozen V5 used all 14481 development pairs; unequal to resource-capped candidates",
+  "versions": {
+    "numpy": "1.26.4",
+    "scikit-learn": "1.9.0",
+    "torch": "2.12.1",
+    "tabicl": "2.2.1",
+    "tabpfn": "10.5.0"
+  }
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "file": "tabicl-classifier-v2-20260212.ckpt",
+    "sha256": "bdc7dbd5e4ff21f8f0456fcf90c6b7cdf72dbea960f2d05b19bec19f9b3d4ed0",
+    "bytes": 110368038
+  },
+  {
+    "file": "tabpfn-v2-classifier-finetuned-zk73skhh.ckpt",
+    "sha256": "cf8c519c01eaf1613ee91239006d57b1c806ff5f23ac1aeb1315ba1015210e49",
+    "bytes": 29009539
+  }
+]
