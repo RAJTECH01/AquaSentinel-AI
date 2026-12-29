@@ -91,7 +91,7 @@ class BorewellTests(unittest.TestCase):
         self.assertEqual(self.save(a, '2024-01-01', -1).status_code, 422)
 
     def test_pdf(self):
-        from reportlab.pdfgen.canvas import Canvas
+        from pdf_export import Canvas
         data = io.BytesIO(); pdf = Canvas(data)
         pdf.drawString(20, 800, 'Nitrate: 55 mg/L'); pdf.save()
         self.assertEqual(extract(data.getvalue(), 'lab.pdf')['observations']['NO3']['value'], 55)

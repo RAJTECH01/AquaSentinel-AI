@@ -123,7 +123,7 @@ def csv_bytes(rows):
 
 
 def pdf_bytes(s):
-    from reportlab.pdfgen.canvas import Canvas
+    from pdf_export import Canvas
     buf=io.BytesIO()
     c=Canvas(buf,pagesize=(595,842))
     c.setTitle("AquaSentinel | Historical monitoring")

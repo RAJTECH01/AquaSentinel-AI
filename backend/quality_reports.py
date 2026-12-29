@@ -83,53 +83,23 @@ def csv_bytes(rows, provenance, view, parameter, search, generated_at):
 
 
 def pdf_bytes(rows, provenance, view, parameter, search, generated_at):
-    from reportlab.lib import colors
-    from reportlab.lib.styles import getSampleStyleSheet
-    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
-
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, title="AquaSentinel | Data quality report",
-                            leftMargin=45,rightMargin=45,topMargin=48,bottomMargin=48)
-    styles = getSampleStyleSheet()
+    from pdf_export import document
     counts = {flag: Counter(key for row in rows for key in row[flag]) for flag in FLAGS}
-    details = [
-        Paragraph("AquaSentinel | Data quality report", styles["Title"]),
-        Paragraph(escape(provenance["label"]), styles["Heading2"]),
-        Paragraph(f"{len(rows):,} matching samples from {len({r['station'] for r in rows}):,} stations", styles["Heading3"]),
-    ]
     search_label = search if all(ch.isprintable() and ord(ch) < 256 for ch in search) else "Applied (text in CSV)"
-    filters = f"View: {VIEWS[view]} · Parameter filter: {parameter or 'All'} · Search: {search_label or 'None'}"
-    details.append(Paragraph(escape(filters),styles["BodyText"]))
+    paragraphs = [provenance["label"],
+        f"{len(rows):,} matching samples from {len({r['station'] for r in rows}):,} stations",
+        f"View: {VIEWS[view]} | Parameter filter: {parameter or 'All'} | Search: {search_label or 'None'}"]
     if rows:
-        first, last = min(r["date"] for r in rows), max(r["date"] for r in rows)
-        details.append(Paragraph(f"Matching sample dates: {first} to {last}",styles["BodyText"]))
-    details.append(Spacer(1,14))
-    summary = [["Parameter","Unit","Recorded","Outside","Review","IQR flags","Gaps"]]
-    for key, unit in UNITS.items():
-        summary.append([
-            key, unit, len(rows)-counts["gaps"][key],
-            *(counts[flag][key] for flag in FLAGS),
-        ])
-    table = Table(summary, colWidths=[76,54,70,62,62,67,62], repeatRows=1)
-    table.setStyle(TableStyle([
-        ("BACKGROUND",(0,0),(-1,0),colors.HexColor("#003b5c")),
-        ("TEXTCOLOR",(0,0),(-1,0),colors.white),
-        ("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),
-        ("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.HexColor("#eef7fa"),colors.white]),
-        ("ALIGN",(2,1),(-1,-1),"RIGHT"),
-        ("TOPPADDING",(0,0),(-1,-1),8), ("BOTTOMPADDING",(0,0),(-1,-1),8),
-    ]))
-    details.extend([table, Spacer(1,14)])
-    for line in (
+        paragraphs.append(f"Matching sample dates: {min(r['date'] for r in rows)} to {max(r['date'] for r in rows)}")
+    summary = [[key, unit, len(rows)-counts["gaps"][key], *(counts[flag][key] for flag in FLAGS)] for key,unit in UNITS.items()]
+    notes = [
         "One sample may contain several flagged readings. IQR flags are calculated on the full cohort.",
         "Review covers results above an acceptable limit and within the conditional ceiling.",
         "Historical or submitted measurements. Water safety is unverified.",
         f"Units: {provenance['units']}. Rule set: {VERSION}.",
-        f"Dataset reference: {provenance['reference']}. Generated at {generated_at}.",
-    ):
-        details.extend([Paragraph(escape(line),styles["BodyText"]),Spacer(1,5)])
-    doc.build(details)
-    return buffer.getvalue()
+        f"Dataset reference: {provenance['reference']}. Generated at {generated_at}."]
+    return document("AquaSentinel | Data quality report", paragraphs,
+        ["Parameter","Unit","Recorded","Outside","Review","IQR flags","Gaps"], summary, notes)
 
 
 @router.post("/export")
